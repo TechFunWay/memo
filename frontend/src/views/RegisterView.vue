@@ -1,67 +1,100 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-600 dark:from-[#0d3320] dark:via-[#0a2e1c] dark:to-[#071f12] overflow-hidden relative py-8">
-    <div class="absolute inset-0 overflow-hidden pointer-events-none">
-      <div class="absolute top-1/4 left-1/4 w-32 h-32 bg-white/10 rounded-full blur-xl animate-float"></div>
-      <div class="absolute top-1/3 right-1/5 w-24 h-24 bg-cyan-300/15 rounded-full blur-lg animate-float-delayed"></div>
-      <div class="absolute bottom-1/4 left-1/3 w-20 h-20 bg-emerald-300/10 rounded-full blur-xl animate-float"></div>
-      <div class="absolute top-1/2 right-1/4 w-16 h-16 bg-teal-200/10 rounded-full blur-lg animate-float-delayed"></div>
-      <div class="absolute bottom-1/3 right-1/3 w-28 h-28 bg-white/5 rounded-full blur-xl animate-float"></div>
-      <div class="absolute top-2/3 left-1/5 w-12 h-12 bg-cyan-200/10 rounded-full blur-md animate-float-delayed"></div>
-    </div>
-    <div class="bg-white dark:bg-[#1a1a1e] p-7 sm:p-9 rounded-2xl shadow-xl w-full max-w-md mx-4">
-      <div class="text-center mb-6">
-        <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-gray-200 mb-1">{{ isFnOSBinding ? '绑定飞牛 NAS 账号' : (isFirstUse ? '创建管理员' : '创建账号') }}</h1>
-        <p v-if="isFnOSBinding" class="text-sm text-emerald-600 dark:text-emerald-400">当前飞牛用户 {{ fnosUsername || '已登录用户' }} 尚未绑定应用账号</p>
-        <p v-if="isFirstUse && !suspectLoss" class="text-sm text-emerald-600 dark:text-emerald-400">首次使用，第一个注册的用户将成为管理员</p>
-        <p v-if="!isFirstUse" class="text-sm text-gray-400 dark:text-gray-500">注册你的备忘录账号</p>
-      </div>
+  <div class="auth-page auth-page-register">
+    <div class="auth-shell">
+      <div class="auth-card">
+        <section class="auth-story">
+          <div class="auth-story-top">
+            <span class="brand-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M15 3.5V8h4M8.5 12h7M8.5 16h5"/></svg>
+            </span>
+            <strong>备忘录</strong>
+          </div>
+          <div>
+            <h2>一本轻巧的<br />随身备忘录。</h2>
+            <p>把待办、灵感和生活片段收进同一个安静的空间。数据存储在你自己的设备里，随时可备份、可迁移。</p>
+          </div>
+          <div class="auth-points">
+            <div class="auth-point">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg></span>
+              独立的个人空间
+            </div>
+            <div class="auth-point">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z"/></svg></span>
+              文件夹、收藏与置顶，井井有条
+            </div>
+            <div class="auth-point">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-3.5L6 20V4Z"/></svg></span>
+              自动保存每一次修改
+            </div>
+          </div>
+        </section>
 
-      <n-alert v-if="isFirstUse && suspectLoss" type="warning" :bordered="false" class="!mb-4">
-        <p class="text-xs leading-relaxed">
-          检测到系统历史上已有账号，但当前数据库是空的。如果你之前用过备忘录并保存过笔记，请先不要创建新账号——原数据文件可能暂时未被挂载，
-          重启 NAS 后回到登录页通常可恢复；仍未恢复请联系开发者找回数据。
-        </p>
-        <div class="flex items-center gap-2 mt-2">
-          <n-button size="tiny" type="primary" :loading="rechecking" @click="recheckUsers">重新检测</n-button>
-        </div>
-        <n-checkbox v-model:checked="confirmFresh" class="mt-2">
-          <span class="text-xs">原数据我已确认不需要，坚持重新开始</span>
-        </n-checkbox>
-      </n-alert>
+        <section class="auth-form-panel">
+          <div class="auth-mobile-brand">
+            <span class="brand-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M15 3.5V8h4M8.5 12h7M8.5 16h5"/></svg>
+            </span>
+            <span>备忘录</span>
+          </div>
+          <div class="auth-heading">
+            <h1>{{ isFnOSBinding ? '绑定飞牛 NAS 账号' : (isFirstUse ? '创建管理员' : '创建账号') }}</h1>
+            <p v-if="isFnOSBinding">当前飞牛用户 {{ fnosUsername || '已登录用户' }} 尚未绑定应用账号。</p>
+            <p v-else-if="isFirstUse && !suspectLoss">首次使用，第一个注册的用户将成为管理员。</p>
+            <p v-else-if="!isFirstUse">注册后即可开始记录你的备忘录。</p>
+          </div>
 
-      <div class="flex flex-col gap-4">
-        <n-input v-model:value="form.username" placeholder="用户名" size="large" clearable />
-        <n-input v-model:value="form.password" type="password" placeholder="密码（至少6位）" size="large" show-password-on="click" />
-        <n-input v-if="!isFnOSBinding || fnosMode === 'register'" v-model:value="form.confirmPassword" type="password" placeholder="确认密码" size="large" show-password-on="click" />
-        <n-input v-if="!isFnOSBinding || fnosMode === 'register'" v-model:value="form.nickname" placeholder="昵称（可选，默认与用户名相同）" size="large" clearable />
-        <n-input v-if="!isFnOSBinding || fnosMode === 'register'" v-model:value="form.email" placeholder="邮箱（可选）" size="large" clearable />
+          <div v-if="isFirstUse && suspectLoss" class="auth-alert" style="margin-bottom:14px">
+            <p>检测到系统历史上已有账号，但当前数据库是空的。如果之前使用过备忘录，请先不要创建新账号——原数据文件可能暂时未被挂载，重启 NAS 后回到登录页通常可恢复；仍未恢复请联系开发者找回数据。</p>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">
+              <n-button size="tiny" type="primary" :loading="rechecking" @click="recheckUsers">重新检测</n-button>
+              <n-checkbox v-model:checked="confirmFresh"><span style="font-size:11px">原数据我已确认不需要，坚持重新开始</span></n-checkbox>
+            </div>
+          </div>
 
-        <n-divider v-if="!isFnOSBinding" class="!my-1" />
-        <p v-if="!isFnOSBinding" class="text-xs text-gray-500 dark:text-gray-400 -mt-1">
-          安全问题（可选，用于找回密码）。如需设置请完整填写三个，否则请全部留空。
-        </p>
-        <SecurityQuestionsForm v-if="!isFnOSBinding" v-model:questions="form.securityQuestions" v-model:answers="form.securityAnswers" />
+          <form class="auth-form" @submit.prevent="handleRegister">
+            <div class="auth-field">
+              <label for="memo-register-username">用户名</label>
+              <n-input id="memo-register-username" v-model:value="form.username" placeholder="请输入用户名" size="large" clearable />
+            </div>
+            <div class="auth-field">
+              <label for="memo-register-password">密码</label>
+              <n-input id="memo-register-password" v-model:value="form.password" type="password" placeholder="密码（至少 6 位）" size="large" show-password-on="click" />
+            </div>
+            <template v-if="!isFnOSBinding || fnosMode === 'register'">
+              <div class="auth-field">
+                <label for="memo-register-confirm">确认密码</label>
+                <n-input id="memo-register-confirm" v-model:value="form.confirmPassword" type="password" placeholder="请再次输入密码" size="large" show-password-on="click" />
+              </div>
+              <div class="auth-field-row">
+                <div class="auth-field">
+                  <label for="memo-register-nickname">昵称</label>
+                  <n-input id="memo-register-nickname" v-model:value="form.nickname" placeholder="可选，默认与用户名相同" size="large" clearable />
+                </div>
+                <div class="auth-field">
+                  <label for="memo-register-email">邮箱</label>
+                  <n-input id="memo-register-email" v-model:value="form.email" placeholder="可选" size="large" clearable />
+                </div>
+              </div>
+            </template>
 
-        <n-button
-          type="primary"
-          size="large"
-          block
-          class="!mt-2"
-          :loading="loading"
-          :disabled="!canSubmit || configLoading"
-          @click="handleRegister"
-        >
-          {{ submitLabel }}
-        </n-button>
-        <n-button v-if="isFnOSBinding" text type="primary" @click="fnosMode = fnosMode === 'register' ? 'bind' : 'register'">
-          {{ fnosMode === 'register' ? '已有应用账号？验证并绑定' : '没有应用账号？创建并绑定' }}
-        </n-button>
-      </div>
+            <template v-if="!isFnOSBinding">
+              <div class="auth-divider"><span>安全问题（可选，用于找回密码）</span></div>
+              <p class="modal-form-hint" style="margin-top:-6px">全部留空即可跳过；如需设置，请完整填写三个不同的问题与答案。</p>
+              <SecurityQuestionsForm v-model:questions="form.securityQuestions" v-model:answers="form.securityAnswers" />
+            </template>
 
-      <div v-if="!isFirstUse" class="text-center mt-4">
-        <n-button text type="primary" @click="$router.push('/login')">
-          已有账号？立即登录
-        </n-button>
+            <button type="submit" class="auth-submit" :disabled="!canSubmit || configLoading || loading">
+              <span>{{ loading ? '正在提交…' : submitLabel }}</span>
+              <svg v-if="!loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+            <button v-if="isFnOSBinding" type="button" class="auth-fn-link" @click="fnosMode = fnosMode === 'register' ? 'bind' : 'register'">
+              {{ fnosMode === 'register' ? '已有应用账号？验证并绑定' : '没有应用账号？创建并绑定' }}
+            </button>
+            <div v-if="!isFirstUse" class="auth-links" style="justify-content:center">
+              <button type="button" class="auth-text-btn muted" @click="$router.push('/login')">已有账号？返回登录</button>
+            </div>
+          </form>
+        </section>
       </div>
     </div>
   </div>
@@ -229,4 +262,4 @@ onMounted(async () => {
     configLoading.value = false
   }
 })
-</script>
+</script

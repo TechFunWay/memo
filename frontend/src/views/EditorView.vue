@@ -1,187 +1,113 @@
 <template>
-  <div class="h-screen flex flex-col bg-gray-50 dark:bg-[#101014]">
-    <!-- 顶部工具栏 -->
-    <header class="bg-white dark:bg-[#1a1a1e] shadow-sm border-b dark:border-[#2d2d33] flex-shrink-0">
-      <div class="px-3 sm:px-4 py-2 flex items-center justify-between">
-        <div class="flex items-center space-x-2">
-          <n-button quaternary circle @click="goBack">
-            <template #icon>
-              <n-icon :component="ArrowBackOutline" />
-            </template>
-          </n-button>
-          <h1 class="text-lg font-bold text-gray-800 dark:text-gray-200">
-            {{ isEdit ? '编辑备忘录' : '新建备忘录' }}
-          </h1>
-        </div>
-        <div class="flex items-center space-x-2">
-          <span v-if="saving" class="text-xs text-gray-400">保存中...</span>
-          <span v-else-if="lastSaved" class="text-xs text-gray-400">已保存</span>
-          <n-button type="primary" :loading="saving" @click="saveMemo">保存</n-button>
-        </div>
+  <div class="editor-page">
+    <header class="editor-topbar">
+      <div class="editor-topbar-left">
+        <button type="button" class="memo-icon-btn" aria-label="返回备忘录列表" title="返回" @click="goBack">
+          <ArrowBackOutline />
+        </button>
+        <h1 class="editor-topbar-title">{{ isEdit ? '编辑备忘录' : '新建备忘录' }}</h1>
+        <span class="save-state" :class="{ 'is-saving': saving, 'is-dirty': dirty && !saving }" aria-live="polite">{{ saveStateLabel }}</span>
+      </div>
+      <div class="editor-topbar-right">
+        <n-button class="editor-save-btn" type="primary" :loading="saving" @click="saveMemo">
+          <template #icon><SaveOutline /></template>
+          保存
+        </n-button>
       </div>
     </header>
 
-    <!-- 标题输入 -->
-    <div class="bg-white dark:bg-[#1a1a1e] border-b dark:border-[#2d2d33] flex-shrink-0 px-3 sm:px-4 py-3">
-      <n-input
-        v-model:value="title"
-        placeholder="请输入标题..."
-        size="large"
-        class="!text-xl !font-semibold"
-        :input-props="{ style: 'background: transparent;' }"
-      />
-    </div>
-
-    <!-- 文件夹选择 -->
-    <div class="bg-white dark:bg-[#1a1a1e] border-b dark:border-[#2d2d33] flex-shrink-0 px-3 sm:px-4 py-2">
-      <div class="flex items-center space-x-2">
-        <span class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">文件夹</span>
-        <n-select
-          v-model:value="folderId"
-          :options="folderOptions"
-          placeholder="选择文件夹（可选）"
-          clearable
-          class="flex-1"
-          size="small"
-        />
-      </div>
-    </div>
-
-    <!-- 格式工具栏 -->
-    <div class="bg-white dark:bg-[#1a1a1e] border-b dark:border-[#2d2d33] flex-shrink-0 px-3 sm:px-4 py-2">
-      <div class="flex items-center space-x-1 flex-wrap gap-1">
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="execCmd('bold')" :disabled="saving">
-              <span class="font-bold text-sm">B</span>
-            </n-button>
-          </template>
-          粗体 (Ctrl+B)
-        </n-tooltip>
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="execCmd('italic')" :disabled="saving">
-              <span class="italic text-sm">I</span>
-            </n-button>
-          </template>
-          斜体 (Ctrl+I)
-        </n-tooltip>
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="execCmd('underline')" :disabled="saving">
-              <span class="underline text-sm">U</span>
-            </n-button>
-          </template>
-          下划线 (Ctrl+U)
-        </n-tooltip>
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="execCmd('strikeThrough')" :disabled="saving">
-              <span class="line-through text-sm">S</span>
-            </n-button>
-          </template>
-          删除线
-        </n-tooltip>
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="triggerColorPicker('foreColor')" :disabled="saving">
-              <span class="text-sm" style="background: linear-gradient(to right, red, blue); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">A</span>
-            </n-button>
-          </template>
-          文字颜色
-        </n-tooltip>
-        <input ref="colorInputRef" type="color" class="hidden" @change="handleColorChange" />
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="triggerColorPicker('hiliteColor')" :disabled="saving">
-              <span class="text-sm" style="background: #FFD700; padding: 0 4px; border-radius: 2px;">A</span>
-            </n-button>
-          </template>
-          背景色
-        </n-tooltip>
-        <n-divider vertical style="height: 24px" />
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="execCmd('insertUnorderedList')" :disabled="saving">
-              <template #icon>
-                <n-icon :component="List" />
-              </template>
-            </n-button>
-          </template>
-          无序列表
-        </n-tooltip>
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="execCmd('insertOrderedList')" :disabled="saving">
-              <template #icon>
-                <n-icon :component="ListOutline" />
-              </template>
-            </n-button>
-          </template>
-          有序列表
-        </n-tooltip>
-        <n-divider vertical style="height: 24px" />
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="execCmd('formatBlock', '<h2>')" :disabled="saving">
-              <template #icon>
-                <n-icon :component="Text" />
-              </template>
-            </n-button>
-          </template>
-          标题
-        </n-tooltip>
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="execCmd('removeFormat')" :disabled="saving">
-              <template #icon>
-                <n-icon :component="BrushOutline" />
-              </template>
-            </n-button>
-          </template>
-          清除格式
-        </n-tooltip>
-        <n-divider vertical style="height: 24px" />
-        <n-tooltip placement="top" trigger="hover">
-          <template #trigger>
-            <n-button quaternary size="small" @click="triggerImageUpload" :disabled="saving">
-              <template #icon>
-                <n-icon :component="ImageOutline" />
-              </template>
-            </n-button>
-          </template>
-          上传图片
-        </n-tooltip>
+    <main class="editor-paper">
+      <div class="editor-paper-head">
         <input
-          ref="imageInputRef"
-          type="file"
-          accept="image/*"
-          class="hidden"
-          @change="handleImageUpload"
+          v-model="title"
+          class="editor-title-input"
+          type="text"
+          placeholder="给这篇备忘录起个标题"
+          aria-label="备忘录标题"
+          autocomplete="off"
+          @input="handleMetaChange"
+        />
+        <div class="editor-meta-row">
+          <div class="editor-folder-row">
+            <span class="editor-folder-label">归入</span>
+            <n-select
+              v-model:value="folderId"
+              :options="folderOptions"
+              placeholder="未分类"
+              clearable
+              size="small"
+              aria-label="选择文件夹"
+              class="editor-folder-select"
+              @update:value="handleMetaChange"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-format-bar" role="toolbar" aria-label="文字格式">
+        <button type="button" class="format-btn" title="粗体（Ctrl+B）" aria-label="粗体" :disabled="saving" @click="execCmd('bold')">
+          <span style="font-size:16px;font-weight:800">B</span>
+        </button>
+        <button type="button" class="format-btn" title="斜体（Ctrl+I）" aria-label="斜体" :disabled="saving" @click="execCmd('italic')">
+          <span style="font-size:16px;font-style:italic;font-family:Georgia,serif">I</span>
+        </button>
+        <button type="button" class="format-btn" title="下划线（Ctrl+U）" aria-label="下划线" :disabled="saving" @click="execCmd('underline')">
+          <span style="font-size:16px;text-decoration:underline;text-underline-offset:2px">U</span>
+        </button>
+        <button type="button" class="format-btn" title="删除线" aria-label="删除线" :disabled="saving" @click="execCmd('strikeThrough')">
+          <span style="font-size:16px;text-decoration:line-through">S</span>
+        </button>
+        <span class="format-divider" aria-hidden="true" />
+        <button type="button" class="format-btn" title="文字颜色" aria-label="文字颜色" :disabled="saving" @click="triggerColorPicker('foreColor')">
+          <span class="format-color" aria-hidden="true">A</span>
+        </button>
+        <button type="button" class="format-btn" title="背景高亮" aria-label="背景高亮" :disabled="saving" @click="triggerColorPicker('hiliteColor')">
+          <span class="format-highlight" aria-hidden="true">A</span>
+        </button>
+        <input ref="colorInputRef" type="color" class="hidden" @change="handleColorChange" />
+        <span class="format-divider" aria-hidden="true" />
+        <button type="button" class="format-btn" title="无序列表" aria-label="无序列表" :disabled="saving" @click="execCmd('insertUnorderedList')">
+          <ListOutline />
+        </button>
+        <button type="button" class="format-btn" title="有序列表" aria-label="有序列表" :disabled="saving" @click="execCmd('insertOrderedList')">
+          <List />
+        </button>
+        <button type="button" class="format-btn" title="二级标题" aria-label="标题" :disabled="saving" @click="execCmd('formatBlock', '<h2>')">
+          <Text />
+        </button>
+        <button type="button" class="format-btn" title="清除格式" aria-label="清除格式" :disabled="saving" @click="execCmd('removeFormat')">
+          <BrushOutline />
+        </button>
+        <span class="format-divider" aria-hidden="true" />
+        <button type="button" class="format-btn" title="插入图片" aria-label="上传图片" :disabled="saving" @click="triggerImageUpload">
+          <ImageOutline />
+        </button>
+        <input ref="imageInputRef" type="file" accept="image/*" class="hidden" @change="handleImageUpload" />
+      </div>
+
+      <div class="editor-body">
+        <div
+          ref="editorRef"
+          class="memo-editor"
+          contenteditable
+          role="textbox"
+          aria-label="备忘录正文编辑区"
+          aria-multiline="true"
+          spellcheck="true"
+          data-placeholder="开始写点什么…"
+          @input="handleInput"
+          @paste="handlePaste"
+          @keydown="handleKeydown"
         />
       </div>
-    </div>
-
-    <!-- 编辑器区域 -->
-    <div
-      ref="editorRef"
-      class="memo-editor flex-1 overflow-auto px-3 sm:px-4 py-4 outline-none text-left text-gray-800 dark:text-gray-200"
-      contenteditable
-      role="textbox"
-      aria-label="备忘录正文编辑区"
-      aria-multiline="true"
-      spellcheck="true"
-      @input="handleInput"
-      @paste="handlePaste"
-      @keydown="handleKeydown"
-    />
+    </main>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NIcon, NInput, NTooltip, NSelect, NDivider, useMessage, useDialog } from 'naive-ui'
+import { NButton, NIcon, NInput, NTooltip, NSelect, useMessage, useDialog } from 'naive-ui'
 import {
   ArrowBackOutline,
   List,
@@ -189,10 +115,12 @@ import {
   Text,
   BrushOutline,
   ImageOutline,
+  SaveOutline,
 } from '@vicons/ionicons5'
 import { useMemoStore } from '@/stores/memo'
 import { useFolderStore } from '@/stores/folder'
 import { uploadImage } from '@/api/upload'
+import { toRuntimeUploadHtml, toRuntimeUploadUrl, toStoredUploadHtml } from '@/utils/upload'
 
 const route = useRoute()
 const router = useRouter()
@@ -215,10 +143,24 @@ const currentColorCmd = ref('')
 const htmlContent = ref('')
 const dirty = ref(false)
 let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
+let savedRange: Range | null = null
 
 const folderOptions = computed(() =>
   folderStore.folders.map((f) => ({ label: f.name, value: f.id }))
 )
+
+const saveStateLabel = computed(() => {
+  if (saving.value) return '保存中…'
+  if (dirty.value) return '未保存'
+  if (lastSaved.value) return '已保存'
+  return '自动保存已开启'
+})
+
+function handleMetaChange() {
+  if (!isEdit.value) return
+  dirty.value = true
+  triggerAutoSave()
+}
 
 function execCmd(command: string, value?: string) {
   editorRef.value?.focus()
@@ -261,14 +203,57 @@ async function insertImage(file: File) {
   }
 
   try {
-    // 上传到服务器并插入返回的 URL
-    const url = await uploadImage(file)
-    editorRef.value?.focus()
-    document.execCommand('insertImage', false, url)
-    handleInput()
-  } catch {
-    message.error('图片上传失败')
+    // 上传后先把 /uploads/ 规范地址转换成当前入口（直连 / 飞牛网关）可访问的地址。
+    const url = toRuntimeUploadUrl(await uploadImage(file))
+    insertImageAtCaret(url)
+  } catch (error: any) {
+    message.error(error?.response?.data?.error || '图片上传失败')
   }
+}
+
+function rememberSelection() {
+  const editor = editorRef.value
+  const selection = window.getSelection()
+  if (!editor || !selection || selection.rangeCount === 0) return
+  const range = selection.getRangeAt(0)
+  if (editor.contains(range.commonAncestorContainer)) {
+    savedRange = range.cloneRange()
+  }
+}
+
+function insertImageAtCaret(url: string) {
+  const editor = editorRef.value
+  if (!editor) return
+  const selection = window.getSelection()
+  let range: Range | null = null
+  if (selection && selection.rangeCount > 0) {
+    const current = selection.getRangeAt(0)
+    if (editor.contains(current.commonAncestorContainer)) range = current.cloneRange()
+  }
+  if (!range && savedRange && editor.contains(savedRange.commonAncestorContainer)) {
+    range = savedRange.cloneRange()
+  }
+  if (!range) {
+    range = document.createRange()
+    range.selectNodeContents(editor)
+    range.collapse(false)
+  }
+
+  const image = document.createElement('img')
+  image.src = url
+  image.alt = '备忘录图片'
+  range.deleteContents()
+  range.insertNode(image)
+
+  const after = document.createRange()
+  after.setStartAfter(image)
+  after.collapse(true)
+  if (selection) {
+    selection.removeAllRanges()
+    selection.addRange(after)
+  }
+  savedRange = after.cloneRange()
+  handleInput()
 }
 
 async function handlePaste(event: ClipboardEvent) {
@@ -302,7 +287,7 @@ function triggerAutoSave() {
 }
 
 async function doAutoSave() {
-  const content = editorRef.value?.innerHTML || ''
+  const content = toStoredUploadHtml(editorRef.value?.innerHTML || '')
   const plainText = editorRef.value?.innerText?.trim() || ''
   if (!title.value && !plainText) return
   if (!memoId.value) return
@@ -333,7 +318,7 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 async function saveMemo() {
-  const content = editorRef.value?.innerHTML || ''
+  const content = toStoredUploadHtml(editorRef.value?.innerHTML || '')
   const plainText = editorRef.value?.innerText?.trim() || ''
 
   if (!title.value && !plainText) {
@@ -387,6 +372,7 @@ function goBack() {
 }
 
 onMounted(async () => {
+  document.addEventListener('selectionchange', rememberSelection)
   await folderStore.fetchFolders()
 
   const id = route.params.id as string
@@ -409,57 +395,16 @@ onMounted(async () => {
       title.value = memo.title
       folderId.value = memo.folder_id
       if (editorRef.value) {
-        editorRef.value.innerHTML = memo.content || ''
-        htmlContent.value = memo.content || ''
+        const runtimeHtml = toRuntimeUploadHtml(memo.content || '')
+        editorRef.value.innerHTML = runtimeHtml
+        htmlContent.value = runtimeHtml
       }
     }
   }
 })
 
 onUnmounted(() => {
+  document.removeEventListener('selectionchange', rememberSelection)
   if (autoSaveTimer) clearTimeout(autoSaveTimer)
 })
 </script>
-
-<style scoped>
-.memo-editor:empty::before {
-  content: attr(placeholder);
-  color: #9ca3af;
-  pointer-events: none;
-}
-
-.memo-editor {
-  min-height: 200px;
-  line-height: 1.6;
-  font-size: 15px;
-  color: #374151;
-  text-align: left !important;
-}
-
-.memo-editor :deep(*) {
-  text-align: left !important;
-}
-
-.dark .memo-editor {
-  color: #d1d5db;
-}
-
-.memo-editor img {
-  max-width: 100% !important;
-  height: auto !important;
-  border-radius: 8px;
-  margin: 8px 0;
-  display: block;
-}
-
-.memo-editor ul,
-.memo-editor ol {
-  padding-left: 1.5em;
-}
-
-.memo-editor h2 {
-  font-size: 1.25em;
-  font-weight: 600;
-  margin: 0.5em 0;
-}
-</style>

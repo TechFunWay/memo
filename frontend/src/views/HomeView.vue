@@ -1,333 +1,259 @@
 <template>
-  <div class="h-screen flex flex-col w-screen max-w-[100vw] overflow-hidden bg-gray-50 dark:bg-[#101014]">
-    <!-- 顶部导航 -->
-    <header class="bg-white dark:bg-[#1a1a1e] shadow-sm border-b dark:border-[#2d2d33] flex-shrink-0">
-      <div class="px-3 py-2 sm:px-4 sm:py-3 flex items-center justify-between">
-        <div class="flex items-center space-x-3">
-            <n-button quaternary circle @click="toggleSidebar">
-              <template #icon>
-                <n-icon :component="MenuOutline" />
-              </template>
-            </n-button>
-            <div class="flex items-center gap-1.5">
-              <h1 class="text-lg sm:text-xl font-bold text-gray-800 dark:text-gray-200">备忘录</h1>
-              <span class="text-[10px] text-gray-400 dark:text-gray-500 leading-none">{{ appVersion?.replace('v', '') }}</span>
-            </div>
-          </div>
-        <div class="flex items-center space-x-2">
-          <n-button quaternary circle @click="toggleDarkMode">
-            <template #icon>
-              <n-icon :component="darkMode ? SunnyOutline : MoonOutline" />
-            </template>
-          </n-button>
-          <n-dropdown :options="userMenuOptions" trigger="click">
-            <n-button quaternary circle>
-              <template #icon>
-                <n-icon :component="PersonOutline" />
-              </template>
-            </n-button>
-          </n-dropdown>
+  <div class="memo-app">
+    <a class="skip-link" href="#memo-main">跳到备忘录列表</a>
+
+    <div v-if="sidebarOpen && isMobile" class="sidebar-scrim" @click="sidebarOpen = false" />
+    <aside
+      id="memo-sidebar"
+      class="memo-sidebar"
+      :class="{ 'is-open': sidebarOpen }"
+      :style="!isMobile ? { width: sidebarOpen ? sidebarWidth + 'px' : '70px' } : undefined"
+      aria-label="备忘录导航"
+    >
+      <div class="sidebar-brand">
+        <span class="brand-tile" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M15 3.5V8h4M8.5 12h7M8.5 16h5"/></svg>
+        </span>
+        <div v-if="sidebarOpen || isMobile" class="brand-copy">
+          <strong>备忘录</strong>
+          <span>把每件小事安放好</span>
         </div>
-      </div>
-    </header>
-
-    <div class="flex flex-1 overflow-hidden relative">
-      <!-- 移动端遮罩 -->
-      <div
-        v-if="sidebarOpen && isMobile"
-        class="fixed inset-0 bg-black/30 z-30"
-        @click="sidebarOpen = false"
-      />
-
-      <!-- 侧边栏 -->
-      <aside
-        :style="!isMobile && sidebarOpen ? { width: `${sidebarWidth}px` } : undefined"
-        :class="[
-          'bg-gray-50 dark:bg-[#151518] border-r dark:border-[#2d2d33] flex-shrink-0 overflow-hidden',
-          !isSidebarResizing && 'transition-all duration-300',
-          sidebarOpen
-            ? (isMobile ? 'w-72 fixed left-0 top-0 bottom-0 z-40' : 'sidebar-expanded')
-            : (isMobile ? 'w-0' : 'w-14'),
-        ]"
-      >
-        <div class="flex flex-col h-full overflow-hidden" style="min-width: 0;">
-          <!-- 可滚动内容区 -->
-          <div class="flex-1 overflow-y-auto overflow-x-hidden p-2">
-            <!-- 新建按钮 -->
-            <n-tooltip v-if="!sidebarOpen" placement="right" trigger="hover">
-              <template #trigger>
-                <n-button type="primary" block class="h-10" @click="goToEditor('new')">
-                  <template #icon>
-                    <n-icon size="20" :component="AddCircleOutline" />
-                  </template>
-                </n-button>
-              </template>
-              新建备忘录
-            </n-tooltip>
-            <n-button v-else type="primary" block @click="goToEditor('new')">
-              <template #icon>
-                <n-icon :component="AddCircleOutline" />
-              </template>
-              新建备忘录
-            </n-button>
-
-            <!-- 展开模式：用 NMenu -->
-            <n-menu
-              v-if="sidebarOpen || isMobile"
-              class="mt-2"
-              :options="menuOptions"
-              :indent="18"
-              :value="activeMenuKey"
-              @update:value="handleMenuSelect"
-            />
-            <!-- 收缩模式：用自定义图标按钮 -->
-            <div v-else class="mt-2 flex flex-col items-center space-y-1 px-1">
-              <n-tooltip v-for="opt in menuOptions" :key="opt.key" placement="right" trigger="hover">
-                <template #trigger>
-                  <div
-                    class="w-full h-10 flex items-center justify-center rounded-lg cursor-pointer transition-colors"
-                    :class="activeMenuKey === opt.key
-                      ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                      : 'hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400'"
-                    @click="handleMenuSelect(opt.key)"
-                  >
-                    <component :is="opt.icon" />
-                  </div>
-                </template>
-                {{ opt.label }}
-              </n-tooltip>
-            </div>
-
-            <!-- 文件夹区域 -->
-            <n-divider v-if="sidebarOpen || isMobile" style="margin: 12px 0 4px" title-placement="left">文件夹</n-divider>
-            <div v-else class="border-t dark:border-[#2d2d33] my-2" />
-
-            <!-- 文件夹操作栏 -->
-            <div v-if="sidebarOpen || isMobile" class="flex items-center justify-between mb-1 px-2">
-              <span class="text-xs text-gray-500 dark:text-gray-400 truncate">文件夹</span>
-              <n-tooltip placement="top" trigger="hover">
-                <template #trigger>
-                  <n-button text size="tiny" type="primary" @click="showCreateFolderModal = true">
-                    <template #icon>
-                      <n-icon :component="AddCircleOutline" />
-                    </template>
-                    新建
-                  </n-button>
-                </template>
-                新建文件夹
-              </n-tooltip>
-            </div>
-            <n-tooltip v-else placement="right" trigger="hover">
-              <template #trigger>
-                <div
-                  class="w-10 h-10 flex items-center justify-center rounded-lg cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400 transition-colors mx-auto mb-1"
-                  @click="showCreateFolderModal = true"
-                >
-                  <n-icon size="20" :component="AddCircleOutline" />
-                </div>
-              </template>
-              新建文件夹
-            </n-tooltip>
-
-            <!-- 展开模式：文件夹自定义列表 -->
-            <div v-if="sidebarOpen || isMobile" class="space-y-0.5 px-1">
-              <div
-                v-for="opt in folderMenuOptions"
-                :key="opt.key"
-                class="folder-item group flex items-center rounded-lg cursor-pointer transition-colors"
-                :class="activeMenuKey === opt.key
-                  ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                  : 'hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400'"
-                @click="handleMenuSelect(opt.key)"
-              >
-                <div class="flex items-center flex-1 min-w-0 px-2 py-1.5">
-                  <n-icon size="16" class="flex-shrink-0 mr-2"><FolderOutline /></n-icon>
-                  <span class="text-sm truncate">{{ opt.label }}</span>
-                </div>
-                <div class="flex items-center flex-shrink-0 mr-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <n-button text size="tiny" @click.stop="openRenameFolder(opt.folderId, opt.label)">
-                    <template #icon><n-icon size="14"><PencilOutline /></n-icon></template>
-                  </n-button>
-                  <n-button text size="tiny" type="error" @click.stop="confirmDeleteFolder(opt.folderId, opt.label)">
-                    <template #icon><n-icon size="14"><TrashOutline /></n-icon></template>
-                  </n-button>
-                </div>
-              </div>
-            </div>
-            <!-- 收缩模式：用自定义图标按钮 -->
-            <div v-else class="flex flex-col items-center space-y-1 px-1">
-              <n-tooltip v-for="opt in folderMenuOptions" :key="opt.key" placement="right" trigger="hover">
-                <template #trigger>
-                  <div
-                    class="w-full h-10 flex items-center justify-center rounded-lg cursor-pointer transition-colors"
-                    :class="activeMenuKey === opt.key
-                      ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                      : 'hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400'"
-                    @click="handleMenuSelect(opt.key)"
-                  >
-                    <component :is="opt.icon" />
-                  </div>
-                </template>
-                {{ opt.label }}
-              </n-tooltip>
-            </div>
-          </div>
-
-          <!-- 底部折叠按钮（桌面端） -->
-          <div v-if="!isMobile" class="flex-shrink-0 border-t dark:border-[#2d2d33] p-2">
-            <n-tooltip :content="sidebarOpen ? '收起侧边栏' : '展开侧边栏'" placement="right" trigger="hover">
-              <template #trigger>
-                <n-button
-                  quaternary
-                  block
-                  :aria-label="sidebarOpen ? '收起侧边栏' : '展开侧边栏'"
-                  @click="toggleSidebar"
-                  class="flex items-center justify-center"
-                >
-                  <template #icon>
-                    <n-icon :component="sidebarOpen ? ArrowBackOutline : ArrowForwardOutline" />
-                  </template>
-                  <span v-if="sidebarOpen" class="ml-2 text-xs">收起</span>
-                </n-button>
-              </template>
-            </n-tooltip>
-          </div>
-        </div>
-      </aside>
-
-      <!-- 桌面端侧边栏宽度调节条 -->
-      <div
-        v-if="sidebarOpen && !isMobile"
-        class="sidebar-resizer"
-        :class="{ 'is-resizing': isSidebarResizing }"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="调整侧边栏宽度"
-        :aria-valuemin="SIDEBAR_MIN_WIDTH"
-        :aria-valuemax="SIDEBAR_MAX_WIDTH"
-        :aria-valuenow="Math.round(sidebarWidth)"
-        :aria-valuetext="`${Math.round(sidebarWidth)} 像素`"
-        title="拖动调整侧边栏宽度，双击恢复默认宽度"
-        tabindex="0"
-        @pointerdown="startSidebarResize"
-        @pointercancel="stopSidebarResize"
-        @dblclick="resetSidebarWidth"
-        @keydown="handleSidebarResizeKeydown"
-      >
-        <span class="sidebar-resizer-handle" aria-hidden="true" />
+        <button v-if="isMobile" type="button" class="memo-icon-btn sidebar-close" aria-label="关闭导航" @click="sidebarOpen = false">
+          <CloseOutline />
+        </button>
       </div>
 
-      <!-- 主内容区 -->
-      <main class="flex-1 overflow-auto bg-gray-100 dark:bg-[#101014] p-3 sm:p-4 w-full">
-        <div class="w-full">
-          <!-- 移动端顶部操作栏 -->
-          <div v-if="isMobile" class="mb-3 flex items-center justify-between">
-            <n-button text type="primary" @click="goToEditor('new')" class="flex-shrink-0">
-              <template #icon>
-                <n-icon :component="AddCircleOutline" />
-              </template>
-              新建
-            </n-button>
-            <span class="text-xs text-gray-500 dark:text-gray-400">
-              共 {{ filteredMemos.length }} 条
+      <button v-if="sidebarOpen || isMobile" type="button" class="new-memo-btn" @click="goToEditor('new')">
+        <AddOutline />
+        <span>新建备忘录</span>
+      </button>
+      <button v-else type="button" class="new-memo-rail" aria-label="新建备忘录" title="新建备忘录" @click="goToEditor('new')">
+        <AddOutline />
+      </button>
+
+      <nav class="sidebar-scroll" aria-label="笔记分类">
+        <p v-if="sidebarOpen || isMobile" class="nav-caption">空间</p>
+        <div class="nav-list">
+          <button
+            v-for="item in primaryMenu"
+            :key="item.key"
+            type="button"
+            class="side-nav-item"
+            :class="{ active: activeMenuKey === item.key }"
+            :aria-label="item.label"
+            :title="item.label"
+            @click="handleMenuSelect(item.key)"
+          >
+            <span class="side-nav-icon"><component :is="item.icon" /></span>
+            <span v-if="sidebarOpen || isMobile" class="side-nav-label">{{ item.label }}</span>
+            <span v-if="sidebarOpen || isMobile" class="nav-count">{{ item.key === 'all' ? memoStore.memos.length : menuCount(item.key) }}</span>
+          </button>
+        </div>
+
+        <div v-if="sidebarOpen || isMobile" class="folder-heading">
+          <span>文件夹</span>
+          <button type="button" class="folder-add" aria-label="新建文件夹" title="新建文件夹" @click="showCreateFolderModal = true">
+            <AddOutline />
+          </button>
+        </div>
+        <div v-if="sidebarOpen || isMobile" class="folder-list nav-list">
+          <div
+            v-for="f in folderStore.folders"
+            :key="f.id"
+            class="folder-row"
+            :class="{ active: activeMenuKey === 'folder_' + f.id }"
+          >
+            <button type="button" class="folder-open" :aria-label="`打开文件夹 ${f.name}`" @click="handleMenuSelect('folder_' + f.id)">
+              <FolderOutline />
+              <span class="side-nav-label">{{ f.name }}</span>
+              <span class="nav-count">{{ folderCount(f.id) }}</span>
+            </button>
+            <span class="folder-actions">
+              <button type="button" :aria-label="`重命名文件夹 ${f.name}`" title="重命名" @click.stop="openRenameFolder(f.id, f.name)"><CreateOutline /></button>
+              <button type="button" :aria-label="`删除文件夹 ${f.name}`" title="删除" @click.stop="confirmDeleteFolder(f.id, f.name)"><TrashOutline /></button>
             </span>
           </div>
+          <p v-if="folderStore.folders.length === 0" class="folder-empty">还没有文件夹，点右上角加号创建</p>
+        </div>
+        <div v-else class="rail-list">
+          <button v-for="f in folderStore.folders" :key="f.id" type="button" :title="f.name" :aria-label="`打开文件夹 ${f.name}`" @click="handleMenuSelect('folder_' + f.id)">
+            <FolderOutline />
+          </button>
+        </div>
+      </nav>
 
-          <!-- 搜索栏 -->
-          <div class="mb-3 sm:mb-4">
-            <n-input
-              v-model:value="searchQuery"
-              placeholder="搜索备忘录..."
-              clearable
-              size="large"
-              @update:value="handleSearch"
-            >
-              <template #prefix>
-                <n-icon :component="SearchOutline" />
-              </template>
-            </n-input>
+      <div class="sidebar-foot">
+        <button type="button" class="side-nav-item" :aria-label="darkMode ? '切换为浅色外观' : '切换为深色外观'" :title="darkMode ? '浅色外观' : '深色外观'" @click="toggleDarkMode">
+          <span class="side-nav-icon"><SunnyOutline v-if="darkMode" /><MoonOutline v-else /></span>
+          <span v-if="sidebarOpen || isMobile" class="side-nav-label">{{ darkMode ? '浅色外观' : '深色外观' }}</span>
+        </button>
+        <button v-if="isAdmin && isMobile" type="button" class="side-nav-item" aria-label="支持作者" @click="supportStore.open()">
+          <span class="side-nav-icon"><HeartOutline /></span>
+          <span v-if="sidebarOpen || isMobile" class="side-nav-label">支持作者</span>
+        </button>
+        <div v-if="sidebarOpen || isMobile" class="profile-chip">
+          <span class="profile-avatar">{{ userInitial }}</span>
+          <div>
+            <strong>{{ authStore.user?.nickname || authStore.user?.username || '我的账号' }}</strong>
+            <small>{{ isAdmin ? '管理员' : '个人空间' }}</small>
           </div>
-
-          <!-- 备忘录列表 -->
-          <n-spin :show="memoStore.loading">
-            <div v-if="filteredMemos.length === 0" class="text-center py-20 text-gray-400 dark:text-gray-500">
-              <n-icon size="48" :component="SearchOutline" class="mx-auto mb-4" />
-              <p>暂无备忘录</p>
-              <n-button text type="primary" class="mt-2" @click="goToEditor('new')">
-                创建第一条备忘录
-              </n-button>
-            </div>
-
-            <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              <div
-                v-for="memo in pagedMemos"
-                :key="memo.id"
-                class="bg-white dark:bg-[#1a1a1e] rounded-lg shadow-sm hover:shadow-md transition-shadow p-3 sm:p-4 cursor-pointer border-l-4"
-                :class="memo.is_pinned ? 'border-l-yellow-400' : 'border-l-blue-400'"
-                @click="goToEditor(memo.id)"
-              >
-                <div class="flex items-center gap-2 mb-2">
-                  <n-icon v-if="memo.is_pinned" :component="Pin" color="#fbbf24" class="flex-shrink-0" />
-                  <h3 class="font-semibold text-gray-800 dark:text-gray-200 truncate text-sm sm:text-base flex-1 min-w-0">{{ memo.title || '无标题' }}</h3>
-                  <span v-if="getFolderName(memo.folder_id)" class="text-[10px] text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-[#252529] px-1.5 py-0.5 rounded flex-shrink-0">{{ getFolderName(memo.folder_id) }}</span>
-                </div>
-                <div class="text-gray-600 dark:text-gray-400 text-xs sm:text-sm line-clamp-3">{{ stripHtml(memo.content || '无内容') }}</div>
-                <div class="mt-2 sm:mt-3 flex items-end justify-between text-xs text-gray-500 dark:text-gray-500">
-                  <div class="flex flex-col min-w-0 flex-1 mr-2 leading-tight gap-0.5 text-[11px] text-gray-400 dark:text-gray-500">
-                    <span class="truncate">创建 {{ formatDateTime(memo.created_at) }}</span>
-                    <span class="truncate">更新 {{ formatDateTime(memo.updated_at) }}</span>
-                  </div>
-                  <div class="flex space-x-2 flex-shrink-0">
-                    <n-icon
-                      :component="Pin"
-                      :color="memo.is_pinned ? '#fbbf24' : undefined"
-                      @click.stop="togglePin(memo)"
-                    />
-                    <n-icon
-                      :component="StarOutline"
-                      :color="memo.is_favorite ? '#f59e0b' : undefined"
-                      @click.stop="toggleFavorite(memo)"
-                    />
-                    <n-icon :component="TrashOutline" color="#ef4444" @click.stop="handleDelete(memo.id)" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 分页 -->
-            <div v-if="filteredMemos.length > pageSize" class="mt-4 sm:mt-6 flex justify-center">
-              <n-pagination
-                v-model:page="currentPage"
-                :page-size="pageSize"
-                :item-count="filteredMemos.length"
-                :page-slot="isMobile ? 5 : 9"
-              />
-            </div>
-          </n-spin>
         </div>
+      </div>
+    </aside>
 
-        <!-- 移动端悬浮新建按钮 -->
-        <div v-if="isMobile" class="fixed bottom-6 right-6 z-20 sm:hidden">
-          <n-button type="primary" circle size="large" @click="goToEditor('new')" class="shadow-lg">
-            <template #icon>
-              <n-icon size="24" :component="AddCircleOutline" />
-            </template>
-          </n-button>
-        </div>
-      </main>
+    <div
+      v-if="sidebarOpen && !isMobile"
+      class="sidebar-resizer"
+      :class="{ 'is-resizing': isSidebarResizing }"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="调整侧边栏宽度"
+      :aria-valuemin="SIDEBAR_MIN_WIDTH"
+      :aria-valuemax="SIDEBAR_MAX_WIDTH"
+      :aria-valuenow="Math.round(sidebarWidth)"
+      :aria-valuetext="`${Math.round(sidebarWidth)} 像素`"
+      title="拖动调整侧边栏宽度，双击恢复默认宽度"
+      tabindex="0"
+      @pointerdown="startSidebarResize"
+      @pointercancel="stopSidebarResize"
+      @dblclick="resetSidebarWidth"
+      @keydown="handleSidebarResizeKeydown"
+    >
+      <span class="sidebar-resizer-handle" aria-hidden="true" />
     </div>
 
-    <!-- 修改密码弹窗 -->
+    <main id="memo-main" class="memo-main">
+      <header class="memo-header">
+        <div class="header-left">
+          <button type="button" class="memo-icon-btn" :aria-label="isMobile ? '打开导航' : (sidebarOpen ? '收起侧边栏' : '展开侧边栏')" @click="toggleSidebar">
+            <MenuOutline />
+          </button>
+          <div class="heading-block">
+            <span class="heading-eyebrow">{{ filterEyebrow }}</span>
+            <h1>{{ filterTitle }}</h1>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="memo-icon-btn header-theme-btn" :aria-label="darkMode ? '切换为浅色外观' : '切换为深色外观'" @click="toggleDarkMode">
+            <SunnyOutline v-if="darkMode" /><MoonOutline v-else />
+          </button>
+          <button type="button" class="header-new-btn" @click="goToEditor('new')">
+            <AddOutline />
+            <span>新建备忘录</span>
+          </button>
+          <n-dropdown :options="userMenuOptions" trigger="click">
+            <button type="button" class="avatar-button" aria-label="打开账号菜单">{{ userInitial }}</button>
+          </n-dropdown>
+        </div>
+      </header>
+
+      <section class="library-toolbar" aria-label="搜索与统计">
+        <div class="search-shell">
+          <SearchOutline class="search-svg" />
+          <n-input
+            v-model:value="searchQuery"
+            placeholder="搜索标题或正文…"
+            clearable
+            size="large"
+            aria-label="搜索备忘录"
+            @update:value="handleSearch"
+          />
+        </div>
+        <div class="toolbar-meta">
+          <span class="count-pill">{{ filteredMemos.length }} 条</span>
+          <span class="sort-note">{{ filteredMemos.length ? '按最近修改排序' : '' }}</span>
+        </div>
+      </section>
+
+      <section class="memo-scroll" aria-label="备忘录列表">
+        <n-spin :show="memoStore.loading">
+          <div v-if="filteredMemos.length === 0" class="memo-empty">
+            <div class="empty-art" aria-hidden="true"><DocumentTextOutline /></div>
+            <h3>{{ emptyTitle }}</h3>
+            <p>{{ emptyDescription }}</p>
+            <button v-if="!searchQuery" type="button" class="auth-submit" style="width:auto; padding:0 18px" @click="goToEditor('new')">
+              <AddOutline />
+              <span>新建备忘录</span>
+            </button>
+          </div>
+          <div v-else class="memo-grid">
+            <article
+              v-for="memo in pagedMemos"
+              :key="memo.id"
+              class="memo-card"
+              :class="{ pinned: memo.is_pinned }"
+              role="button"
+              tabindex="0"
+              :aria-label="`打开备忘录：${memo.title || '无标题'}`"
+              @click="goToEditor(memo.id)"
+              @keydown.enter.self="goToEditor(memo.id)"
+            >
+              <div class="memo-card-top">
+                <span v-if="memo.is_pinned" class="pin-badge"><PinOutline />置顶</span>
+                <span v-else class="memo-dot" aria-hidden="true" />
+                <span v-if="getFolderName(memo.folder_id)" class="folder-chip"><FolderOutline />{{ getFolderName(memo.folder_id) }}</span>
+                <button
+                  type="button"
+                  class="memo-icon-btn"
+                  :class="{ 'is-active': memo.is_favorite }"
+                  :aria-label="memo.is_favorite ? '取消收藏' : '收藏备忘录'"
+                  :title="memo.is_favorite ? '取消收藏' : '收藏'"
+                  @click.stop="toggleFavorite(memo)"
+                >
+                  <Star v-if="memo.is_favorite" /><StarOutline v-else />
+                </button>
+              </div>
+              <h3 class="memo-title">{{ memo.title || '无标题' }}</h3>
+              <p class="memo-preview">{{ stripHtml(memo.content || '') || '还没有写下内容' }}</p>
+              <footer class="memo-card-foot">
+                <span class="memo-time" :title="`创建 ${formatDateTime(memo.created_at)} · 更新 ${formatDateTime(memo.updated_at)}`">
+                  <TimeOutline />{{ formatFriendlyTime(memo.updated_at) }}
+                </span>
+                <div class="memo-card-actions">
+                  <button
+                    type="button"
+                    class="memo-icon-btn"
+                    :class="{ 'is-active': memo.is_pinned }"
+                    :aria-label="memo.is_pinned ? '取消置顶' : '置顶备忘录'"
+                    :title="memo.is_pinned ? '取消置顶' : '置顶'"
+                    @click.stop="togglePin(memo)"
+                  >
+                    <PinOutline />
+                  </button>
+                  <button type="button" class="memo-icon-btn danger" aria-label="删除备忘录" title="删除" @click.stop="handleDelete(memo.id)">
+                    <TrashOutline />
+                  </button>
+                </div>
+              </footer>
+            </article>
+          </div>
+        </n-spin>
+
+        <div v-if="filteredMemos.length > pageSize" class="memo-pagination">
+          <n-pagination
+            v-model:page="currentPage"
+            :page-size="pageSize"
+            :item-count="filteredMemos.length"
+            :page-slot="isMobile ? 5 : 7"
+          />
+        </div>
+      </section>
+
+      <button v-if="isMobile" type="button" class="memo-fab" aria-label="新建备忘录" title="新建备忘录" @click="goToEditor('new')">
+        <AddOutline />
+      </button>
+    </main>
+
     <n-modal v-model:show="showChangePasswordModal" preset="card" title="修改密码" class="w-[90vw] max-w-[400px]">
-      <n-form :model="changePasswordForm">
+      <n-form :model="changePasswordForm" class="modal-form-stack">
         <n-form-item label="旧密码">
-          <n-input v-model:value="changePasswordForm.oldPassword" type="password" placeholder="请输入旧密码" />
+          <n-input v-model:value="changePasswordForm.oldPassword" type="password" placeholder="请输入旧密码" show-password-on="click" />
         </n-form-item>
         <n-form-item label="新密码">
-          <n-input v-model:value="changePasswordForm.newPassword" type="password" placeholder="请输入新密码" />
+          <n-input v-model:value="changePasswordForm.newPassword" type="password" placeholder="请输入新密码" show-password-on="click" />
         </n-form-item>
         <n-form-item label="确认新密码">
-          <n-input v-model:value="changePasswordForm.confirmPassword" type="password" placeholder="请再次输入新密码" @keyup.enter="submitChangePassword" />
+          <n-input v-model:value="changePasswordForm.confirmPassword" type="password" placeholder="请再次输入新密码" show-password-on="click" @keyup.enter="submitChangePassword" />
         </n-form-item>
       </n-form>
       <template #footer>
@@ -338,11 +264,10 @@
       </template>
     </n-modal>
 
-    <!-- 新建文件夹弹窗 -->
     <n-modal v-model:show="showCreateFolderModal" preset="card" title="新建文件夹" class="w-[90vw] max-w-[400px]">
-      <n-form :model="folderForm">
+      <n-form :model="folderForm" class="modal-form-stack">
         <n-form-item label="文件夹名称">
-          <n-input v-model:value="folderForm.name" placeholder="请输入文件夹名称" @keyup.enter="saveFolder" />
+          <n-input v-model:value="folderForm.name" placeholder="给文件夹起个名字" @keyup.enter="saveFolder" />
         </n-form-item>
       </n-form>
       <template #footer>
@@ -353,9 +278,8 @@
       </template>
     </n-modal>
 
-    <!-- 重命名文件夹弹窗 -->
     <n-modal v-model:show="showRenameFolderModal" preset="card" title="重命名文件夹" class="w-[90vw] max-w-[400px]">
-      <n-form :model="renameFolderForm">
+      <n-form :model="renameFolderForm" class="modal-form-stack">
         <n-form-item label="文件夹名称">
           <n-input v-model:value="renameFolderForm.name" placeholder="请输入新名称" @keyup.enter="submitRenameFolder" />
         </n-form-item>
@@ -368,13 +292,12 @@
       </template>
     </n-modal>
 
-    <!-- 安全设置弹窗 -->
     <n-modal v-model:show="showSecurityModal" preset="card" title="安全设置" class="w-[90vw] max-w-[440px]">
-      <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">设置三个安全问题用于找回密码（请完整填写）</p>
+      <p class="modal-form-hint" style="margin-bottom:12px">设置三个安全问题用于找回密码，请完整填写。</p>
       <SecurityQuestionsForm v-model:questions="securityForm.questions" v-model:answers="securityForm.answers" @enter="submitSecurityQuestion" />
       <template #footer>
         <n-space justify="end">
-          <n-button @click="showSecurityModal = false">取消</n-button>
+          <n-button @click="showSecurityModal = false">暂时跳过</n-button>
           <n-button type="primary" :loading="securityLoading" @click="submitSecurityQuestion">保存</n-button>
         </n-space>
       </template>
@@ -383,26 +306,31 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, h, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { NButton, NIcon, NInput, NMenu, NDropdown, NModal, NForm, NFormItem, NSpace, NSelect, NSpin, NDivider, NPagination, useMessage, useDialog } from 'naive-ui'
+import { NButton, NInput, NDropdown, NModal, NForm, NFormItem, NSpace, NSpin, NPagination, useMessage, useDialog } from 'naive-ui'
 import {
   MenuOutline,
   SunnyOutline,
   MoonOutline,
-  PersonOutline,
-  AddCircleOutline,
+  AddOutline,
   SearchOutline,
   StarOutline,
+  Star,
   TrashOutline,
   FolderOutline,
-  PencilOutline,
-  Pin,
+  CreateOutline,
+  CloseOutline,
+  PinOutline,
+  DocumentTextOutline,
+  TimeOutline,
+  HeartOutline,
 } from '@vicons/ionicons5'
 import { useThemeStore } from '@/stores/theme'
 import { useAuthStore } from '@/stores/auth'
 import { useMemoStore } from '@/stores/memo'
 import { useFolderStore } from '@/stores/folder'
+import { useSupportStore } from '@/stores/support'
 import type { Memo } from '@/api/memo'
 import { getVersion } from '@/api/system'
 import { setSecurityQuestions, checkSecurityQuestion } from '@/api/auth'
@@ -417,12 +345,13 @@ const themeStore = useThemeStore()
 const authStore = useAuthStore()
 const memoStore = useMemoStore()
 const folderStore = useFolderStore()
+const supportStore = useSupportStore()
 
-const sidebarOpen = ref(false)
 const searchQuery = ref('')
 const darkMode = computed(() => themeStore.darkMode)
 const activeMenuKey = ref<string>('all')
-const isMobile = ref(false)
+const isMobile = ref(window.innerWidth < 900)
+const sidebarOpen = ref(!isMobile.value)
 const SIDEBAR_WIDTH_STORAGE_KEY = 'memo-sidebar-width'
 const SIDEBAR_DEFAULT_WIDTH = 240
 const SIDEBAR_MIN_WIDTH = 200
@@ -455,7 +384,11 @@ const securityLoading = ref(false)
 const securityForm = ref<{ questions: string[]; answers: string[] }>({ questions: ['', '', ''], answers: ['', '', ''] })
 
 function checkMobile() {
-  isMobile.value = window.innerWidth < 768
+  const next = window.innerWidth < 900
+  if (next !== isMobile.value) {
+    isMobile.value = next
+    sidebarOpen.value = !next
+  }
 }
 
 function clampSidebarWidth(width: number) {
@@ -464,7 +397,9 @@ function clampSidebarWidth(width: number) {
 
 function loadSidebarWidth() {
   try {
-    const storedWidth = Number(localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY))
+    const rawWidth = localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY)
+    if (rawWidth === null || rawWidth === '') return
+    const storedWidth = Number(rawWidth)
     if (Number.isFinite(storedWidth)) {
       sidebarWidth.value = clampSidebarWidth(storedWidth)
     }
@@ -562,32 +497,62 @@ function goToEditor(id: number | string) {
   router.push(`/editor/${id}`)
 }
 
-const menuOptions = computed(() => [
-  {
-    label: '全部备忘录',
-    key: 'all',
-    icon: () => h(NIcon, null, { default: () => h(AddCircleOutline) }),
-  },
-  {
-    label: '收藏夹',
-    key: 'favorite',
-    icon: () => h(NIcon, { color: '#f59e0b' }, { default: () => h(StarOutline) }),
-  },
-  {
-    label: '置顶',
-    key: 'pinned',
-    icon: () => h(NIcon, { color: '#fbbf24' }, { default: () => h(AddCircleOutline) }),
-  },
-])
+const primaryMenu = [
+  { label: '全部备忘录', key: 'all', icon: DocumentTextOutline },
+  { label: '收藏夹', key: 'favorite', icon: StarOutline },
+  { label: '置顶', key: 'pinned', icon: PinOutline },
+]
 
-const folderMenuOptions = computed(() =>
-  folderStore.folders.map((f) => ({
-    label: f.name,
-    key: `folder_${f.id}`,
-    folderId: f.id,
-    icon: () => h(NIcon, null, { default: () => h(FolderOutline) }),
-  }))
-)
+const favoriteCount = computed(() => memoStore.memos.filter((m) => m.is_favorite).length)
+const pinnedCount = computed(() => memoStore.memos.filter((m) => m.is_pinned).length)
+
+function menuCount(key: string) {
+  if (key === 'favorite') return favoriteCount.value
+  if (key === 'pinned') return pinnedCount.value
+  if (key === 'all') return memoStore.memos.length
+  if (key.startsWith('folder_')) {
+    const id = parseInt(key.replace('folder_', ''), 10)
+    return memoStore.memos.filter((m) => m.folder_id === id).length
+  }
+  return 0
+}
+
+const activeFolder = computed(() => {
+  if (!activeMenuKey.value.startsWith('folder_')) return null
+  const id = parseInt(activeMenuKey.value.replace('folder_', ''), 10)
+  return folderStore.folders.find((f) => f.id === id) || null
+})
+const filterTitle = computed(() => {
+  if (activeFolder.value) return activeFolder.value.name
+  if (activeMenuKey.value === 'favorite') return '收藏夹'
+  if (activeMenuKey.value === 'pinned') return '置顶备忘录'
+  return '全部备忘录'
+})
+const filterEyebrow = computed(() => {
+  if (activeFolder.value) return '文件夹'
+  if (searchQuery.value.trim()) return '搜索结果'
+  return '我的空间'
+})
+const emptyTitle = computed(() => {
+  if (searchQuery.value.trim()) return '没有找到相关内容'
+  if (activeMenuKey.value === 'favorite') return '还没有收藏的备忘录'
+  if (activeMenuKey.value === 'pinned') return '还没有置顶的备忘录'
+  if (activeFolder.value) return '这个文件夹还是空的'
+  return '开始记录第一件事'
+})
+const emptyDescription = computed(() => {
+  if (searchQuery.value.trim()) return '换一个关键词试试，或者清空搜索查看全部。'
+  if (activeFolder.value) return '在文件夹里写下一条新备忘录，或从其他文件夹移入。'
+  return '把灵感、待办和稍纵即逝的念头，轻轻放在这里。'
+})
+const userInitial = computed(() => {
+  const name = authStore.user?.nickname || authStore.user?.username || '我'
+  return name.charAt(0).toUpperCase()
+})
+const isAdmin = computed(() => authStore.user?.is_admin === true)
+function folderCount(folderId: number) {
+  return memoStore.memos.filter((m) => m.folder_id === folderId).length
+}
 
 const filteredMemos = computed(() => {
   let result = memoStore.memos
@@ -835,6 +800,21 @@ function formatDateTime(s?: string) {
   return `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}`
 }
 
+// 卡片时间保持简洁：今天 / 昨天 / 月日，悬停 title 仍可看完整时间。
+function formatFriendlyTime(s?: string) {
+  if (!s) return ''
+  const m = s.replace('T', ' ').match(/(\d{4})-(\d{2})-(\d{2})[ ]?(\d{2}):(\d{2})/)
+  if (!m) return s
+  const beijing = new Date(Date.now() + 8 * 3600 * 1000)
+  const today = beijing.toISOString().slice(0, 10)
+  const yesterday = new Date(beijing.getTime() - 86400000).toISOString().slice(0, 10)
+  const date = `${m[1]}-${m[2]}-${m[3]}`
+  if (date === today) return `今天 ${m[4]}:${m[5]}`
+  if (date === yesterday) return `昨天 ${m[4]}:${m[5]}`
+  if (m[1] === today.slice(0, 4)) return `${Number(m[2])}月${Number(m[3])}日`
+  return `${m[1]}年${Number(m[2])}月${Number(m[3])}日`
+}
+
 onMounted(async () => {
   await Promise.all([memoStore.fetchMemos(), folderStore.fetchFolders()])
   try {
@@ -855,71 +835,3 @@ onMounted(async () => {
   }
 })
 </script>
-
-<style scoped>
-.sidebar-resizer {
-  position: relative;
-  z-index: 5;
-  display: flex;
-  flex: 0 0 8px;
-  width: 8px;
-  height: 100%;
-  align-items: center;
-  justify-content: center;
-  cursor: col-resize;
-  touch-action: none;
-  outline: none;
-}
-
-.sidebar-resizer::before {
-  content: '';
-  width: 1px;
-  height: 100%;
-  background: transparent;
-  transition: background-color 150ms ease;
-}
-
-.sidebar-resizer-handle {
-  position: absolute;
-  width: 4px;
-  height: 36px;
-  border-radius: 9999px;
-  background: #cbd5e1;
-  opacity: 0;
-  transition: opacity 150ms ease, background-color 150ms ease;
-}
-
-.sidebar-resizer:hover::before,
-.sidebar-resizer:focus-visible::before,
-.sidebar-resizer.is-resizing::before {
-  background: #94a3b8;
-}
-
-.sidebar-resizer:hover .sidebar-resizer-handle,
-.sidebar-resizer:focus-visible .sidebar-resizer-handle,
-.sidebar-resizer.is-resizing .sidebar-resizer-handle {
-  opacity: 1;
-}
-
-.sidebar-resizer:hover .sidebar-resizer-handle,
-.sidebar-resizer:focus-visible .sidebar-resizer-handle {
-  background: #64748b;
-}
-
-.dark .sidebar-resizer-handle {
-  background: #475569;
-}
-
-.dark .sidebar-resizer:hover .sidebar-resizer-handle,
-.dark .sidebar-resizer:focus-visible .sidebar-resizer-handle,
-.dark .sidebar-resizer.is-resizing .sidebar-resizer-handle {
-  background: #94a3b8;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sidebar-resizer::before,
-  .sidebar-resizer-handle {
-    transition: none;
-  }
-}
-</style>

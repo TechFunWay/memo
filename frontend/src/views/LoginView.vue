@@ -1,74 +1,87 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-600 dark:from-[#0d3320] dark:via-[#0a2e1c] dark:to-[#071f12] overflow-hidden relative">
-    <div class="absolute inset-0 overflow-hidden pointer-events-none">
-      <div class="absolute top-1/4 left-1/4 w-32 h-32 bg-white/10 rounded-full blur-xl animate-float"></div>
-      <div class="absolute top-1/3 right-1/5 w-24 h-24 bg-cyan-300/15 rounded-full blur-lg animate-float-delayed"></div>
-      <div class="absolute bottom-1/4 left-1/3 w-20 h-20 bg-emerald-300/10 rounded-full blur-xl animate-float"></div>
-      <div class="absolute top-1/2 right-1/4 w-16 h-16 bg-teal-200/10 rounded-full blur-lg animate-float-delayed"></div>
-      <div class="absolute bottom-1/3 right-1/3 w-28 h-28 bg-white/5 rounded-full blur-xl animate-float"></div>
-      <div class="absolute top-2/3 left-1/5 w-12 h-12 bg-cyan-200/10 rounded-full blur-md animate-float-delayed"></div>
-    </div>
-    <div class="bg-white dark:bg-[#1a1a1e] p-7 sm:p-9 rounded-2xl shadow-xl w-full max-w-md mx-4">
-      <div class="text-center mb-7">
-        <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-gray-200">备忘录</h1>
-        <p class="text-sm text-gray-400 dark:text-gray-500 mt-1.5">欢迎回来，请登录</p>
-      </div>
-
-      <div v-if="loadingInit" class="flex justify-center py-6">
-        <n-spin size="medium" />
-      </div>
-
-      <n-alert v-else-if="suspectDataLoss" type="warning" :bordered="false">
-        <p class="text-sm leading-relaxed">
-          检测到数据异常：系统历史上已有账号，但当前数据库是空的。原数据文件可能暂时未被挂载（常见于
-          NAS 重启时数据目录加载失败），重启 NAS 后再打开通常可恢复。
-        </p>
-        <p class="text-sm leading-relaxed mt-1.5">在数据找回之前，请先不要创建新账号。</p>
-        <div class="flex gap-2 mt-3">
-          <n-button size="small" type="primary" :loading="rechecking" @click="recheckUsers">重新检测</n-button>
-          <n-button size="small" quaternary @click="$router.replace('/register')">仍要创建新账号</n-button>
-        </div>
-      </n-alert>
-
-      <template v-else>
-        <div class="flex flex-col gap-5">
-          <n-input v-model:value="form.username" placeholder="用户名" size="large" clearable @keyup.enter="handleLogin" />
-          <n-input v-model:value="form.password" type="password" placeholder="密码" size="large" show-password-on="click" @keyup.enter="handleLogin" />
-          <div class="flex items-center justify-between -mt-1 px-0.5">
-            <n-checkbox v-model:checked="rememberAccount">记住账号</n-checkbox>
-            <n-checkbox v-model:checked="keepLogin">保持登录7天</n-checkbox>
+  <div class="auth-page">
+    <div class="auth-shell">
+      <div class="auth-card">
+        <section class="auth-story">
+          <div class="auth-story-top">
+            <span class="brand-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M15 3.5V8h4M8.5 12h7M8.5 16h5"/></svg>
+            </span>
+            <strong>备忘录</strong>
           </div>
-          <n-button
-            type="primary"
-            size="large"
-            block
-            :loading="loading"
-            @click="handleLogin"
-          >
-            登录
-          </n-button>
-          <n-button
-            v-if="fnosEnabled"
-            secondary
-            size="large"
-            block
-            :loading="loading"
-            :disabled="loading"
-            @click="handleFnOSLogin"
-          >
-            使用飞牛 NAS 登录
-          </n-button>
-        </div>
+          <div>
+            <h2>把想法留在今天，<br />让明天轻装上场。</h2>
+            <p>随手记下灵感、待办和生活的片段。打开即写，自动保存，随时找回刚刚闪过的念头。</p>
+          </div>
+          <div class="auth-points">
+            <div class="auth-point">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20Z"/><path d="M13.5 7l3.5 3.5"/></svg></span>
+              轻轻一点，马上开始记录
+            </div>
+            <div class="auth-point">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h1a3 3 0 0 1 0 6h-2"/><path d="M6 10V8a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-4"/></svg></span>
+              自动保存，专注书写本身
+            </div>
+            <div class="auth-point">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg></span>
+              数据留在自己的设备上
+            </div>
+          </div>
+        </section>
 
-        <div class="text-center mt-5 flex justify-center gap-4">
-          <n-button text size="small" @click="$router.push('/forgot-password')">
-            忘记密码？
-          </n-button>
-          <n-button text size="small" type="primary" @click="$router.push('/register')">
-            没有账号？立即注册
-          </n-button>
-        </div>
-      </template>
+        <section class="auth-form-panel">
+          <div class="auth-mobile-brand">
+            <span class="brand-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M15 3.5V8h4M8.5 12h7M8.5 16h5"/></svg>
+            </span>
+            <span>备忘录</span>
+          </div>
+          <div class="auth-heading">
+            <h1>欢迎回来</h1>
+            <p>登录后继续记录今天的小事。</p>
+          </div>
+
+          <div v-if="loadingInit" class="auth-loading">
+            <n-spin size="medium" />
+          </div>
+
+          <div v-else-if="suspectDataLoss" class="auth-alert">
+            <p>检测到数据异常：系统历史上已有账号，但当前数据库是空的。原数据文件可能暂时未被挂载（常见于 NAS 重启时数据目录加载失败），重启 NAS 后再打开通常可恢复。</p>
+            <p style="margin-top:8px">在数据找回之前，请先不要创建新账号。</p>
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+              <n-button size="small" type="primary" :loading="rechecking" @click="recheckUsers">重新检测</n-button>
+              <button type="button" class="auth-text-btn muted" @click="$router.replace('/register')">仍要创建新账号</button>
+            </div>
+          </div>
+
+          <form v-else class="auth-form" @submit.prevent="handleLogin">
+            <div class="auth-field">
+              <label for="memo-login-username">用户名</label>
+              <n-input id="memo-login-username" v-model:value="form.username" placeholder="请输入用户名" size="large" clearable />
+            </div>
+            <div class="auth-field">
+              <label for="memo-login-password">密码</label>
+              <n-input id="memo-login-password" v-model:value="form.password" type="password" placeholder="请输入密码" size="large" show-password-on="click" />
+            </div>
+            <div class="auth-options">
+              <n-checkbox v-model:checked="rememberAccount">记住账号</n-checkbox>
+              <n-checkbox v-model:checked="keepLogin">保持登录 7 天</n-checkbox>
+            </div>
+            <button type="submit" class="auth-submit" :disabled="loading">
+              <span>{{ loading ? '正在登录…' : '登录' }}</span>
+              <svg v-if="!loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+            <button v-if="fnosEnabled" type="button" class="auth-secondary" :disabled="loading" @click="handleFnOSLogin">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17h10a4 4 0 0 0 .7-7.9A6 6 0 0 0 6.1 8.2 4.5 4.5 0 0 0 7 17Z"/></svg>
+              <span>使用飞牛 NAS 登录</span>
+            </button>
+            <div class="auth-links">
+              <button type="button" class="auth-text-btn muted" @click="$router.push('/forgot-password')">忘记密码？</button>
+              <button type="button" class="auth-text-btn" @click="$router.push('/register')">没有账号？立即注册</button>
+            </div>
+          </form>
+        </section>
+      </div>
     </div>
   </div>
 </template>

@@ -2,13 +2,14 @@
   <div class="flex flex-col gap-3">
     <div v-for="(_, i) in SECURITY_QUESTION_COUNT" :key="i" class="flex flex-col gap-1.5">
       <n-select
-        v-model:value="questions[i]"
+        :value="questions[i] || null"
         :options="optionsFor(i)"
         :placeholder="`安全问题 ${i + 1}`"
         size="large"
         filterable
         tag
         clearable
+        @update:value="(value) => (questions[i] = value || '')"
       />
       <n-input
         v-model:value="answers[i]"

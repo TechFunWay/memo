@@ -1,122 +1,136 @@
 <template>
-  <!-- 主弹窗：精简为一屏展示（mobile-ui 规范 2026-10-01） -->
+  <!-- 支持作者主弹窗：严格对齐父仓库 2026-12 的一屏展示与统一文案规范 -->
   <n-modal
     :show="support.show"
     preset="card"
-    class="support-modal-card w-[88vw] max-w-[320px]"
+    class="support-modal-card"
     :bordered="false"
     :auto-focus="false"
     @update:show="onMainShowChange"
   >
-    <div class="text-center">
-      <div class="w-11 h-11 mx-auto mb-2 rounded-xl bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center">
-        <span class="text-xl">☕</span>
-      </div>
-      <h3 class="text-base font-bold text-gray-900 dark:text-gray-100 mb-1.5">请作者喝杯咖啡</h3>
+    <div class="support-panel">
+      <button type="button" class="support-close" aria-label="关闭支持弹窗" @click="support.dismiss()">
+        <CloseOutline />
+      </button>
+      <div class="support-heart" aria-hidden="true"><HeartOutline /></div>
+      <h3 class="support-title">你觉得它值多少？</h3>
+      <p class="support-desc">按你认可的价值支持，<strong>不支持也不影响使用，全凭自愿</strong>。</p>
 
-      <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed mb-3">
-        应用免费无广告、数据保存在本机。若对你有帮助，欢迎赞赏——<strong class="text-gray-900 dark:text-gray-100">金额随意，1 元也是心意</strong>。
-      </p>
+      <button type="button" class="support-qr-btn" aria-label="点按放大微信赞赏码" @click="qrZoom = true">
+        <img
+          :src="donateQr"
+          alt="微信赞赏码"
+          width="200"
+          height="273"
+          decoding="async"
+          class="support-qr"
+        />
+      </button>
+      <span class="support-qr-caption">微信扫码赞赏 · 点按放大</span>
 
-      <div class="flex justify-center my-2">
-        <div>
-          <img
-            :src="donateQr"
-            alt="微信赞赏码"
-            width="352"
-            height="480"
-            decoding="async"
-            class="mx-auto w-[150px] h-auto max-w-full object-contain rounded-lg border border-gray-200 dark:border-gray-700 bg-white p-1"
-          />
-          <span class="block mt-1 text-[11px] text-gray-500 dark:text-gray-400">微信扫码赞赏</span>
-        </div>
-      </div>
-
-      <p v-if="support.errorText" class="text-xs text-red-500 mt-1.5">{{ support.errorText }}</p>
-
-      <div class="flex justify-center gap-2.5 mt-3.5">
-        <n-button size="small" :disabled="support.sending" @click="support.dismiss()">暂不支持</n-button>
-        <n-button size="small" type="primary" :disabled="support.sending" :loading="support.sending" @click="openAmount">
-          ❤ {{ support.sending ? '发送中…' : '已支持' }}
-        </n-button>
+      <p class="support-count-note">已支付可点「已支持」发送一次匿名计数（与支付记录无关）</p>
+      <div class="support-actions">
+        <button type="button" class="support-btn support-btn-quiet" :disabled="support.sending" @click="support.dismiss()">暂不支持</button>
+        <button type="button" class="support-btn support-btn-primary" :disabled="support.sending" @click="openAmount">
+          <HeartOutline v-if="!support.sending" />
+          {{ support.sending ? '发送中…' : '已支持' }}
+        </button>
       </div>
     </div>
   </n-modal>
 
-  <!-- 金额输入弹窗（点击「已支持」后出现） -->
+  <!-- 金额输入弹窗：保留金额步骤，仅作匿名统计 -->
   <n-modal
     :show="amountDialog"
     preset="card"
-    class="w-[88vw] max-w-[300px]"
+    class="support-amount-card"
     :bordered="false"
     :auto-focus="false"
-    :title="''"
-    @update:show="closeAmount"
+    @update:show="onAmountShowChange"
   >
-    <div class="text-center">
-      <h4 class="text-sm font-bold text-gray-900 dark:text-gray-100">填写赞赏金额</h4>
-      <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">仅用于统计，不做支付核验</p>
-      <div class="mt-2.5 flex flex-wrap justify-center gap-1.5">
-        <n-button
+    <div class="support-amount-panel">
+      <h4>填写赞赏金额</h4>
+      <p class="support-amount-hint">仅用于统计，不做支付核验</p>
+      <div class="support-amount-presets">
+        <button
           v-for="p in presets"
           :key="p"
-          size="tiny"
-          round
-          :type="amount === p ? 'primary' : 'default'"
-          :secondary="amount !== p"
+          type="button"
+          class="support-amount-pill"
+          :class="{ active: amount === p }"
           @click="selectPreset(p)"
         >
           {{ p }} 元
-        </n-button>
+        </button>
       </div>
-      <div class="mt-2.5 flex items-center justify-center gap-1.5">
-        <span class="text-xs text-gray-500 dark:text-gray-400">或输入</span>
+      <div class="support-amount-custom">
+        <span>或输入</span>
         <n-input-number
           v-model:value="customAmount"
           :min="0"
           :step="0.01"
           placeholder="金额（元）"
-          class="w-28"
-          size="tiny"
+          size="small"
+          class="support-amount-input"
           @update:value="onCustomInput"
         />
       </div>
-      <p v-if="amount === 0" class="mt-1.5 text-[11px] text-amber-500">未填写将以 0 元上报</p>
-      <p v-if="support.errorText" class="mt-1.5 text-xs text-red-500">{{ support.errorText }}</p>
-      <div class="mt-3 flex justify-center gap-2">
-        <n-button size="small" :disabled="support.sending" @click="closeAmount">返回</n-button>
-        <n-button size="small" type="primary" :disabled="support.sending" :loading="support.sending" @click="confirmAmount">
+      <p v-if="amount === 0" class="support-amount-zero">未填写将以 0 元上报</p>
+      <div class="support-amount-actions">
+        <button type="button" class="support-btn support-btn-quiet" :disabled="support.sending" @click="closeAmount">返回</button>
+        <button type="button" class="support-btn support-btn-primary" :disabled="support.sending" @click="confirmAmount">
           {{ support.sending ? '发送中…' : '确定' }}
-        </n-button>
+        </button>
       </div>
     </div>
   </n-modal>
+
+  <!-- 收款码放大层：完整微信支付原图，可长按保存 -->
+  <Teleport to="body">
+    <div v-if="qrZoom" class="support-zoom" role="dialog" aria-modal="true" aria-label="微信赞赏码放大图" @click.self="qrZoom = false">
+      <button type="button" class="support-zoom-close" aria-label="关闭放大收款码" @click="qrZoom = false">
+        <CloseOutline />
+      </button>
+      <div class="support-zoom-inner">
+        <img :src="donateQr" alt="微信赞赏码放大图" class="support-zoom-img" />
+        <p>长按图片可保存或转发，再用微信扫一扫</p>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { NModal, NButton, NInputNumber } from 'naive-ui'
+import { NModal, NInputNumber } from 'naive-ui'
+import { CloseOutline, HeartOutline } from '@vicons/ionicons5'
 import { useSupportStore } from '@/stores/support'
 import donateQr from '@/assets/donate-wechat.png'
 
 const support = useSupportStore()
 
-// 金额输入弹窗状态
 const amountDialog = ref(false)
-const presets = [1, 5, 10, 50]
+const qrZoom = ref(false)
+const presets = [1, 5, 10, 50, 100, 200, 500]
 const customAmount = ref<number | null>(null)
 const amount = ref<number>(0)
 
-// 主弹窗关闭时（含关闭按钮/遮罩/发送成功）一并复位金额弹窗
+// 主弹窗关闭（含关闭按钮 / 遮罩 / 支持成功 / 离开首页）时复位二级层。
 watch(
   () => support.show,
   (visible) => {
-    if (!visible) resetAmount()
+    if (!visible) {
+      resetAmount()
+      qrZoom.value = false
+    }
   },
 )
 
 function onMainShowChange(visible: boolean) {
   if (!visible) support.dismiss()
+}
+
+function onAmountShowChange(visible: boolean) {
+  if (!visible) closeAmount()
 }
 
 function resetAmount() {
@@ -126,6 +140,7 @@ function resetAmount() {
 }
 
 function openAmount() {
+  support.markSupportedIntent()
   resetAmount()
   support.errorText = ''
   amountDialog.value = true
@@ -133,7 +148,7 @@ function openAmount() {
 
 function selectPreset(p: number) {
   amount.value = p
-  customAmount.value = p
+  customAmount.value = null
 }
 
 function onCustomInput(v: number | null) {

@@ -5,7 +5,7 @@
 ## 文件结构
 
 ```
-memo-{{VERSION}}-<平台>/
+techfunway-memo-v{{VERSION}}-<平台>-<架构>/
 ├── memo             # 主程序（Windows 下为 memo.exe）
 ├── start.sh         # 启动脚本（Windows 下为 start.bat）
 └── www/             # 前端静态资源（由程序自动提供）
@@ -17,22 +17,22 @@ memo-{{VERSION}}-<平台>/
 
 ```bash
 # 解压
-tar -xzf techfunway-memo-{{VERSION}}-linux-amd64.tar.gz
-cd techfunway-memo-{{VERSION}}-linux-amd64
+tar -xzf techfunway-memo-v{{VERSION}}-linux-amd64.tar.gz
+cd techfunway-memo-v{{VERSION}}-linux-amd64
 
 # 方式一：使用启动脚本
 ./start.sh
 
-# 方式二：直接运行
-./memo
+# 方式二：直接运行（显式指定前端目录更稳妥）
+./memo -web-dir ./www
 ```
 
 ### Windows
 
-解压后双击 `start.bat`，或在命令行中运行：
+解压 `techfunway-memo-v{{VERSION}}-windows-amd64.zip` 后双击 `start.bat`，或在命令行中运行：
 
 ```cmd
-memo.exe
+memo.exe -web-dir .\www
 ```
 
 ### 访问

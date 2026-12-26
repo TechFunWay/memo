@@ -1,0 +1,58 @@
+这个目录里的文件都是什么？
+================================
+
+一句话：装飞牛用 .fpk，装 Docker 用 compose 或镜像，其他系统的用压缩包。
+
+┌─────────────────────────────────────┬──────────────────────────────────────┐
+│ 文件名                               │ 是什么 / 怎么用                        │
+├─────────────────────────────────────┼──────────────────────────────────────┤
+│ techfunway-<应用>_v<版本>_x86.fpk      │ 飞牛 NAS 安装包（Intel/AMD 机器）        │
+│ techfunway-<应用>_v<版本>_arm64.fpk    │ 飞牛 NAS 安装包（ARM 机器）              │
+│                                     │ → 飞牛桌面「应用中心 → 手动安装」选它    │
+├─────────────────────────────────────┼──────────────────────────────────────┤
+│ docker-compose.v<版本>.yml            │ Docker 部署配置（镜像 tag 钉死本版本）    │
+│ docker-compose-latest.yml           │ Docker 部署配置（跟随 latest 自动更新）   │
+│                                     │ → 和下面任一方式配合使用                 │
+├─────────────────────────────────────┼──────────────────────────────────────┤
+│ <应用>-v<版本>-docker-multiarch.oci.tar │ Docker 镜像归档（amd64 + arm64 两架构）  │
+│                                     │ 不是能直接运行的程序，也**不能装飞牛**。  │
+│                                     │ → docker load -i 这个文件，再 compose up │
+│                                     │ → 适合离线 / 内网镜像仓库场景            │
+├─────────────────────────────────────┼──────────────────────────────────────┤
+│ <应用>-v<版本>-windows-amd64.zip      │ Windows 64 位，解压即用                  │
+│ <应用>-v<版本>-macos-arm64.tar.gz     │ macOS（Apple M 系列芯片），解压即用       │
+│ <应用>-v<版本>-macos-amd64.tar.gz     │ macOS（Intel 芯片），解压即用             │
+│ <应用>-v<版本>-linux-amd64.tar.gz     │ Linux 服务器（x86_64）                   │
+│ <应用>-v<版本>-linux-arm64.tar.gz     │ Linux 服务器（aarch64）                  │
+├─────────────────────────────────────┼──────────────────────────────────────┤
+│ CHANGELOG.md                        │ 本版本更新日志（仅本机留档，不上传）       │
+│ screenshots/  store-screenshots/     │ 本机留档界面截图与商店海报               │
+└─────────────────────────────────────┴──────────────────────────────────────┘
+
+
+最容易搞错的三个地方
+------------------------
+
+1. .fpk 才能装进飞牛。把 .oci.tar 或 .tar.gz 往飞牛应用中心里导入，
+   会提示「格式错误」——那不是文件坏了，是它根本不是飞牛安装包。
+
+2. .oci.tar 是 Docker 镜像归档。它要先 docker load 导进 Docker，
+   然后靠 docker-compose.yml 启动，全程和飞牛没关系。
+
+3. macOS 的包现在叫 macos-xxx，不再叫 darwin-xxx。
+   darwin 是 Go 编译器的内部叫法，对用户没意义，已统一改掉。
+   历史版本里如果还看到 darwin，内容和 macos 完全一样。
+
+4. Windows 是 .zip，Linux / macOS 是 .tar.gz；文件名版本号带 v（如 v{{VERSION}}）。
+   飞牛包名是 techfunway-memo_v{{VERSION}}_x86.fpk / techfunway-memo_v{{VERSION}}_arm64.fpk。
+
+
+不确定装哪个？
+------------------------
+
+- 有飞牛 NAS          → 下 .fpk（x86 或 arm64，看你的 NAS 处理器）
+- 有 Docker / 群晖     → 用 docker-compose.yml 或 docker pull 镜像
+- Windows 电脑         → 下 windows-amd64.zip，解压双击「start.bat」
+- Mac 电脑             → 下 macos-arm64.tar.gz（M 芯片）或 macos-amd64（Intel）
+- Linux 服务器         → 下 linux-amd64.tar.gz（或 arm64）
+- 离线导入 Docker 镜像 → 下 docker-multiarch.oci.tar，docker load -i 后配合 compose 启动

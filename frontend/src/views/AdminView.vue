@@ -1,22 +1,16 @@
 <template>
-  <div class="h-screen flex flex-col bg-gray-50 dark:bg-[#101014]">
-    <header class="bg-white dark:bg-[#1a1a1e] shadow-sm border-b dark:border-[#2d2d33] flex-shrink-0">
-      <div class="px-3 sm:px-4 py-2 flex items-center justify-between">
-        <div class="flex items-center space-x-2">
-          <n-button quaternary circle @click="$router.push('/')">
-            <template #icon>
-              <n-icon :component="ArrowBackOutline" />
-            </template>
-          </n-button>
-          <h1 class="text-lg font-bold text-gray-800 dark:text-gray-200">管理员</h1>
-        </div>
-      </div>
+  <div class="admin-page">
+    <header class="admin-topbar">
+      <button type="button" class="memo-icon-btn" aria-label="返回备忘录" title="返回备忘录" @click="$router.push('/')">
+        <n-icon :component="ArrowBackOutline" />
+      </button>
+      <h1>管理员设置</h1>
     </header>
 
-    <div class="flex-1 overflow-auto px-3 sm:px-4 py-4">
+    <div class="admin-body">
       <n-tabs type="line" animated>
         <n-tab-pane name="config" tab="系统配置">
-          <n-card class="mt-4" title="配置项">
+          <n-card class="admin-panel mt-4" title="配置项">
             <n-list>
               <n-list-item>
                 <n-thing title="允许注册">
@@ -36,7 +30,7 @@
         </n-tab-pane>
 
         <n-tab-pane name="users" tab="用户管理">
-          <div class="mt-4">
+          <div class="admin-panel mt-4 p-4">
             <div class="flex justify-end mb-3">
               <n-button type="primary" size="small" @click="openCreateUser">
                 <template #icon>

@@ -7,8 +7,8 @@
 ### 方式一：应用中心手动安装
 
 1. 下载对应架构的 FPK 包：
-   - `techfunway-memo-v{{VERSION}}-fnos-amd64.fpk` — x86_64 架构
-   - `techfunway-memo-v{{VERSION}}-fnos-arm64.fpk` — ARM64 架构
+   - `techfunway-memo_v{{VERSION}}_x86.fpk` — Intel/AMD x86 架构
+   - `techfunway-memo_v{{VERSION}}_arm64.fpk` — ARM64 架构
 
 2. 打开飞牛 NAS 桌面 → **应用中心**
 
@@ -27,14 +27,15 @@
 
 ```bash
 # 上传 FPK 包到 NAS，然后执行
-fnapp install techfunway-memo-v{{VERSION}}-fnos-amd64.fpk
+# 将下面的包名替换为实际下载的文件名
+fnapp install techfunway-memo_v{{VERSION}}_x86.fpk
 ```
 
 ## 首次使用
 
 1. 安装完成后，在应用中心找到 **Memo 备忘录**，点击 **打开**
 
-2. 或在浏览器访问：`http://<你的NAS IP>:8905`
+2. 或在浏览器访问直连地址：`http://<你的NAS IP>:8905`（也可从应用中心图标走飞牛统一网关进入）
 
 3. 注册第一个账号，该账号自动成为超级管理员
 
@@ -71,7 +72,7 @@ fnapp install techfunway-memo-v{{VERSION}}-fnos-amd64.fpk
 ### 方式二：命令行升级
 
 ```bash
-fnapp upgrade techfunway-memo-v{{VERSION}}-fnos-amd64.fpk
+fnapp upgrade techfunway-memo_v{{VERSION}}_x86.fpk
 ```
 
 > 升级后数据库会自动迁移到新版本，数据不会丢失。建议在升级前手动备份数据目录。

@@ -1,52 +1,67 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-600 dark:from-[#0d3320] dark:via-[#0a2e1c] dark:to-[#071f12] overflow-hidden relative">
-    <div class="absolute inset-0 overflow-hidden pointer-events-none">
-      <div class="absolute top-1/4 left-1/4 w-32 h-32 bg-white/10 rounded-full blur-xl animate-float"></div>
-      <div class="absolute top-1/3 right-1/5 w-24 h-24 bg-cyan-300/15 rounded-full blur-lg animate-float-delayed"></div>
-      <div class="absolute bottom-1/4 left-1/3 w-20 h-20 bg-emerald-300/10 rounded-full blur-xl animate-float"></div>
-      <div class="absolute top-1/2 right-1/4 w-16 h-16 bg-teal-200/10 rounded-full blur-lg animate-float-delayed"></div>
-      <div class="absolute bottom-1/3 right-1/3 w-28 h-28 bg-white/5 rounded-full blur-xl animate-float"></div>
-      <div class="absolute top-2/3 left-1/5 w-12 h-12 bg-cyan-200/10 rounded-full blur-md animate-float-delayed"></div>
-    </div>
-    <div class="bg-white dark:bg-[#1a1a1e] p-6 sm:p-8 rounded-2xl shadow-xl w-full max-w-md mx-4">
-      <div class="text-center mb-6">
-        <h1 class="text-xl sm:text-2xl font-bold text-gray-800 dark:text-gray-200">找回密码</h1>
-      </div>
+  <div class="auth-page">
+    <div class="auth-shell auth-shell-narrow">
+      <div class="auth-card auth-card-single">
+        <section class="auth-form-panel">
+          <div class="auth-mobile-brand">
+            <span class="brand-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M15 3.5V8h4M8.5 12h7M8.5 16h5"/></svg>
+            </span>
+            <span>备忘录</span>
+          </div>
+          <div class="auth-heading">
+            <h1>找回密码</h1>
+            <p v-if="step === 1">输入用户名，通过安全问题验证身份。</p>
+            <p v-else-if="step === 2">回答设置过的三个安全问题，并设置新密码。</p>
+            <p v-else>密码已经重置，可以用新密码登录了。</p>
+          </div>
 
-      <!-- 步骤1：输入用户名 -->
-      <div v-if="step === 1" class="flex flex-col gap-4">
-        <p class="text-sm text-gray-500 dark:text-gray-400 text-center">输入用户名，验证安全问题</p>
-        <n-input v-model:value="form.username" placeholder="用户名" size="large" clearable @keyup.enter="handleGetQuestion" />
-        <n-button type="primary" size="large" block :loading="loading" @click="handleGetQuestion">
-          下一步
-        </n-button>
-        <div class="text-center mt-1">
-          <n-button text type="primary" @click="$router.push('/login')">返回登录</n-button>
-        </div>
-      </div>
+          <form v-if="step === 1" class="auth-form" @submit.prevent="handleGetQuestion">
+            <div class="auth-field">
+              <label for="memo-forgot-username">用户名</label>
+              <n-input id="memo-forgot-username" v-model:value="form.username" placeholder="输入用户名" size="large" clearable />
+            </div>
+            <button type="submit" class="auth-submit" :disabled="loading">
+              <span>{{ loading ? '正在查找…' : '下一步' }}</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+            <div class="auth-links" style="justify-content:center">
+              <button type="button" class="auth-text-btn muted" @click="$router.push('/login')">返回登录</button>
+            </div>
+          </form>
 
-      <!-- 步骤2：回答三个安全问题 + 设置新密码 -->
-      <div v-else-if="step === 2" class="flex flex-col gap-4">
-        <p class="text-sm text-gray-500 dark:text-gray-400 text-center">请回答以下三个安全问题</p>
-        <div v-for="(q, i) in securityQuestions" :key="i" class="flex flex-col gap-1.5">
-          <div class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ i + 1 }}. {{ q }}</div>
-          <n-input v-model:value="form.answers[i]" :placeholder="`问题 ${i + 1} 的答案`" size="large" clearable />
-        </div>
-        <n-divider class="!my-1" />
-        <n-input v-model:value="form.newPassword" type="password" placeholder="新密码" size="large" show-password-on="click" />
-        <n-input v-model:value="form.confirmPassword" type="password" placeholder="确认新密码" size="large" show-password-on="click" @keyup.enter="handleResetPassword" />
-        <n-button type="primary" size="large" block :loading="loading" @click="handleResetPassword">
-          重置密码
-        </n-button>
-        <div class="text-center mt-1">
-          <n-button text @click="step = 1">返回上一步</n-button>
-        </div>
-      </div>
+          <form v-else-if="step === 2" class="auth-form" @submit.prevent="handleResetPassword">
+            <div v-for="(q, i) in securityQuestions" :key="i" class="auth-field">
+              <label :for="`memo-forgot-answer-${i}`">{{ i + 1 }}. {{ q }}</label>
+              <n-input :id="`memo-forgot-answer-${i}`" v-model:value="form.answers[i]" :placeholder="`问题 ${i + 1} 的答案`" size="large" clearable />
+            </div>
+            <div class="auth-divider"><span>设置新密码</span></div>
+            <div class="auth-field">
+              <label for="memo-forgot-password">新密码</label>
+              <n-input id="memo-forgot-password" v-model:value="form.newPassword" type="password" placeholder="至少 6 位" size="large" show-password-on="click" />
+            </div>
+            <div class="auth-field">
+              <label for="memo-forgot-confirm">确认新密码</label>
+              <n-input id="memo-forgot-confirm" v-model:value="form.confirmPassword" type="password" placeholder="再次输入新密码" size="large" show-password-on="click" />
+            </div>
+            <button type="submit" class="auth-submit" :disabled="loading">
+              <span>{{ loading ? '正在重置…' : '重置密码' }}</span>
+              <svg v-if="!loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+            <div class="auth-links" style="justify-content:center">
+              <button type="button" class="auth-text-btn muted" @click="step = 1">返回上一步</button>
+            </div>
+          </form>
 
-      <!-- 完成 -->
-      <div v-else class="text-center">
-        <p class="text-green-600 dark:text-green-400 mb-3">密码重置成功！</p>
-        <n-button type="primary" @click="$router.push('/login')">返回登录</n-button>
+          <div v-else class="auth-success">
+            <div class="empty-art" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            </div>
+            <h3>密码已重置</h3>
+            <p>现在可以回到登录页，用新密码进入备忘录。</p>
+            <button type="button" class="auth-submit" @click="$router.push('/login')">返回登录</button>
+          </div>
+        </section>
       </div>
     </div>
   </div>

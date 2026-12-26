@@ -9,7 +9,10 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token')
   if (token) {
-    config.headers.Authorization = token
+    // 飞牛网关会把 Authorization 当作它自己的会话令牌并提前拒绝；
+    // 网关版改用独立应用头，直连版保持原有 Authorization 协议。
+    const header = import.meta.env.VITE_FNOS_APP === 'true' ? 'X-App-Token' : 'Authorization'
+    config.headers[header] = token
   }
   return config
 })

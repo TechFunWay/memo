@@ -1,23 +1,29 @@
 [
-    {
-        "stepTitle": "应用配置",
-        "items": [
-            {
-                "type": "text",
-                "field": "wizard_app_port",
-                "label": "应用端口",
-                "initValue": "8905",
-                "rules": [
-                    {
-                        "required": true,
-                        "message": "请输入端口号"
-                    },
-                    {
-                        "pattern": "^[0-9]+$",
-                        "message": "端口号必须是数字"
-                    }
-                ]
-            }
+  {
+    "stepTitle": "应用配置",
+    "items": [
+      {
+        "type": "text",
+        "field": "wizard_app_port",
+        "label": "应用端口",
+        "initValue": "8905",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入端口号"
+          },
+          {
+            "pattern": "^[0-9]+$",
+            "message": "端口号必须是数字"
+          }
         ]
-    }
+      },
+      {
+        "type": "text",
+        "field": "wizard_host",
+        "label": "监听地址（留空=本机+局域网 IPv4；填 0.0.0.0 = 全部地址，含 IPv6，公网可达，有暴露风险）",
+        "initValue": ""
+      }
+    ]
+  }
 ]
