@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import router from '@/router'
-import { login as apiLogin, logout as apiLogout, changePassword as apiChangePassword, getCurrentUser } from '@/api/auth'
+import { login as apiLogin, logout as apiLogout, changePassword as apiChangePassword, getCurrentUser, updateProfile as apiUpdateProfile } from '@/api/auth'
 
 export interface User {
   id: number
@@ -17,6 +17,8 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref<string>(localStorage.getItem('token') || '')
   const user = ref<User | null>(null)
   const isAuthenticated = ref(!!token.value)
+  // 首次注册的超级管理员（首个管理员账号 id=1）才显示支持作者
+  const isSuperAdmin = computed(() => user.value?.is_admin === true && Number(user.value?.id) === 1)
 
   async function login(username: string, password: string, keepLogin = false) {
     const result = await apiLogin(username, password, keepLogin)
@@ -57,13 +59,21 @@ export const useAuthStore = defineStore('auth', () => {
     return apiChangePassword(oldPassword, newPassword)
   }
 
+  async function updateProfile(nickname: string, email: string) {
+    const updated = await apiUpdateProfile(nickname, email)
+    user.value = { ...(user.value || {}), ...updated } as User
+    return updated
+  }
+
   return {
     token,
     user,
     isAuthenticated,
+    isSuperAdmin,
     login,
     logout,
     checkAuth,
     changePassword,
+    updateProfile,
   }
 })

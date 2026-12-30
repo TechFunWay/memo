@@ -23,15 +23,19 @@ export async function login(username: string, password: string, keepLogin = fals
   return api.post('/auth/login', { username, password: hashPassword(password), keep_login: keepLogin })
 }
 
-export async function register(username: string, password: string, nickname: string, email: string, securityQuestions?: string[], securityAnswers?: string[]) {
+export async function register(username: string, password: string, nickname?: string, email?: string, securityQuestions?: string[], securityAnswers?: string[]) {
   return api.post('/auth/register', {
     username,
     password: hashPassword(password),
-    nickname,
-    email,
+    nickname: nickname || username,
+    email: email || '',
     security_questions: securityQuestions || [],
     security_answers: securityAnswers || [],
   })
+}
+
+export async function updateProfile(nickname: string, email: string) {
+  return api.put('/auth/profile', { nickname, email })
 }
 
 export async function fnosLogin(): Promise<LoginResponse & { binding_required?: boolean; fnos_username?: string }> {

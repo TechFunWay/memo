@@ -30,6 +30,28 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/account',
+    redirect: '/account/profile',
+  },
+  {
+    path: '/account/profile',
+    name: 'AccountProfile',
+    component: () => import('@/views/AccountView.vue'),
+    meta: { requiresAuth: true, section: 'profile' },
+  },
+  {
+    path: '/account/password',
+    name: 'AccountPassword',
+    component: () => import('@/views/AccountView.vue'),
+    meta: { requiresAuth: true, section: 'password' },
+  },
+  {
+    path: '/account/security',
+    name: 'AccountSecurity',
+    component: () => import('@/views/AccountView.vue'),
+    meta: { requiresAuth: true, section: 'security' },
+  },
+  {
     path: '/admin',
     name: 'Admin',
     component: () => import('@/views/AdminView.vue'),

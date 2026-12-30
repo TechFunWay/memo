@@ -5,6 +5,7 @@ import (
 	"memo/middleware"
 	"memo/services"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -220,6 +221,36 @@ func GetCurrentUser(c *gin.Context) {
 		return
 	}
 
+	c.JSON(http.StatusOK, user)
+}
+
+// UpdateProfile 当前登录用户修改自己的昵称与邮箱
+func UpdateProfile(c *gin.Context) {
+	userID := middleware.GetUserID(c)
+	var req struct {
+		Nickname string `json:"nickname"`
+		Email    string `json:"email"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求参数错误"})
+		return
+	}
+	nickname := strings.TrimSpace(req.Nickname)
+	email := strings.TrimSpace(req.Email)
+	if len([]rune(nickname)) > 50 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "昵称不能超过 50 个字"})
+		return
+	}
+	if len(email) > 120 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "邮箱不能超过 120 个字符"})
+		return
+	}
+	authService := &services.AuthService{}
+	user, err := authService.UpdateProfile(userID, nickname, email)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 	c.JSON(http.StatusOK, user)
 }
 

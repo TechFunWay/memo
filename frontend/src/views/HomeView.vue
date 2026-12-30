@@ -83,21 +83,20 @@
       </nav>
 
       <div class="sidebar-foot">
+        <n-dropdown :options="paletteOptions" trigger="click" placement="top-start" @select="handlePaletteSelect">
+          <button type="button" class="side-nav-item palette-trigger" :aria-label="`切换配色，当前${paletteLabel}`" :title="`配色 · ${paletteLabel}`">
+            <span class="side-nav-icon"><ColorPaletteOutline /></span>
+            <span v-if="sidebarOpen || isMobile" class="side-nav-label">配色 · {{ paletteLabel }}</span>
+          </button>
+        </n-dropdown>
         <button type="button" class="side-nav-item" :aria-label="darkMode ? '切换为浅色外观' : '切换为深色外观'" :title="darkMode ? '浅色外观' : '深色外观'" @click="toggleDarkMode">
           <span class="side-nav-icon"><SunnyOutline v-if="darkMode" /><MoonOutline v-else /></span>
           <span v-if="sidebarOpen || isMobile" class="side-nav-label">{{ darkMode ? '浅色外观' : '深色外观' }}</span>
         </button>
-        <button v-if="isAdmin && isMobile" type="button" class="side-nav-item" aria-label="支持作者" @click="supportStore.open()">
+        <button v-if="authStore.isSuperAdmin && !supportStore.donateSupported" type="button" class="side-nav-item" aria-label="支持作者" @click="supportStore.open()">
           <span class="side-nav-icon"><HeartOutline /></span>
           <span v-if="sidebarOpen || isMobile" class="side-nav-label">支持作者</span>
         </button>
-        <div v-if="sidebarOpen || isMobile" class="profile-chip">
-          <span class="profile-avatar">{{ userInitial }}</span>
-          <div>
-            <strong>{{ authStore.user?.nickname || authStore.user?.username || '我的账号' }}</strong>
-            <small>{{ isAdmin ? '管理员' : '个人空间' }}</small>
-          </div>
-        </div>
       </div>
     </aside>
 
@@ -105,6 +104,7 @@
       v-if="sidebarOpen && !isMobile"
       class="sidebar-resizer"
       :class="{ 'is-resizing': isSidebarResizing }"
+      :style="{ left: (sidebarWidth - 5) + 'px' }"
       role="separator"
       aria-orientation="vertical"
       aria-label="调整侧边栏宽度"
@@ -123,6 +123,7 @@
     </div>
 
     <main id="memo-main" class="memo-main">
+      <div class="memo-top">
       <header class="memo-header">
         <div class="header-left">
           <button type="button" class="memo-icon-btn" :aria-label="isMobile ? '打开导航' : (sidebarOpen ? '收起侧边栏' : '展开侧边栏')" @click="toggleSidebar">
@@ -141,8 +142,12 @@
             <AddOutline />
             <span>新建备忘录</span>
           </button>
-          <n-dropdown :options="userMenuOptions" trigger="click">
-            <button type="button" class="avatar-button" aria-label="打开账号菜单">{{ userInitial }}</button>
+          <n-dropdown :options="userMenuOptions" trigger="click" placement="bottom-end">
+            <button type="button" class="avatar-button account-trigger" aria-label="打开账号菜单">
+              <span class="avatar-badge">{{ userInitial }}</span>
+              <span class="account-trigger-name">{{ authStore.user?.nickname || authStore.user?.username || '我的账号' }}</span>
+              <svg class="account-trigger-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
           </n-dropdown>
         </div>
       </header>
@@ -164,6 +169,7 @@
           <span class="sort-note">{{ filteredMemos.length ? '按最近修改排序' : '' }}</span>
         </div>
       </section>
+      </div>
 
       <section class="memo-scroll" aria-label="备忘录列表">
         <n-spin :show="memoStore.loading">
@@ -178,10 +184,10 @@
           </div>
           <div v-else class="memo-grid">
             <article
-              v-for="memo in pagedMemos"
+              v-for="(memo, index) in pagedMemos"
               :key="memo.id"
               class="memo-card"
-              :class="{ pinned: memo.is_pinned }"
+              :class="{ pinned: memo.is_pinned, 'is-wide-tail': isWideTail(index) }"
               role="button"
               tabindex="0"
               :aria-label="`打开备忘录：${memo.title || '无标题'}`"
@@ -244,26 +250,6 @@
       </button>
     </main>
 
-    <n-modal v-model:show="showChangePasswordModal" preset="card" title="修改密码" class="w-[90vw] max-w-[400px]">
-      <n-form :model="changePasswordForm" class="modal-form-stack">
-        <n-form-item label="旧密码">
-          <n-input v-model:value="changePasswordForm.oldPassword" type="password" placeholder="请输入旧密码" show-password-on="click" />
-        </n-form-item>
-        <n-form-item label="新密码">
-          <n-input v-model:value="changePasswordForm.newPassword" type="password" placeholder="请输入新密码" show-password-on="click" />
-        </n-form-item>
-        <n-form-item label="确认新密码">
-          <n-input v-model:value="changePasswordForm.confirmPassword" type="password" placeholder="请再次输入新密码" show-password-on="click" @keyup.enter="submitChangePassword" />
-        </n-form-item>
-      </n-form>
-      <template #footer>
-        <n-space justify="end">
-          <n-button @click="showChangePasswordModal = false">取消</n-button>
-          <n-button type="primary" :loading="changingPassword" @click="submitChangePassword">确认修改</n-button>
-        </n-space>
-      </template>
-    </n-modal>
-
     <n-modal v-model:show="showCreateFolderModal" preset="card" title="新建文件夹" class="w-[90vw] max-w-[400px]">
       <n-form :model="folderForm" class="modal-form-stack">
         <n-form-item label="文件夹名称">
@@ -292,16 +278,6 @@
       </template>
     </n-modal>
 
-    <n-modal v-model:show="showSecurityModal" preset="card" title="安全设置" class="w-[90vw] max-w-[440px]">
-      <p class="modal-form-hint" style="margin-bottom:12px">设置三个安全问题用于找回密码，请完整填写。</p>
-      <SecurityQuestionsForm v-model:questions="securityForm.questions" v-model:answers="securityForm.answers" @enter="submitSecurityQuestion" />
-      <template #footer>
-        <n-space justify="end">
-          <n-button @click="showSecurityModal = false">暂时跳过</n-button>
-          <n-button type="primary" :loading="securityLoading" @click="submitSecurityQuestion">保存</n-button>
-        </n-space>
-      </template>
-    </n-modal>
   </div>
 </template>
 
@@ -325,6 +301,7 @@ import {
   DocumentTextOutline,
   TimeOutline,
   HeartOutline,
+  ColorPaletteOutline,
 } from '@vicons/ionicons5'
 import { useThemeStore } from '@/stores/theme'
 import { useAuthStore } from '@/stores/auth'
@@ -333,8 +310,6 @@ import { useFolderStore } from '@/stores/folder'
 import { useSupportStore } from '@/stores/support'
 import type { Memo } from '@/api/memo'
 import { getVersion } from '@/api/system'
-import { setSecurityQuestions, checkSecurityQuestion } from '@/api/auth'
-import SecurityQuestionsForm from '@/components/SecurityQuestionsForm.vue'
 
 const appVersion = ref('v1.1.1')
 
@@ -349,6 +324,18 @@ const supportStore = useSupportStore()
 
 const searchQuery = ref('')
 const darkMode = computed(() => themeStore.darkMode)
+const paletteLabel = computed(() => (themeStore.palette === 'paper' ? '暖纸' : '晴岚'))
+const paletteOptions = computed(() => [
+  { label: `${themeStore.palette === 'qinglan' ? '✓ ' : ''}晴岚蓝`, key: 'qinglan' },
+  { label: `${themeStore.palette === 'paper' ? '✓ ' : ''}暖纸`, key: 'paper' },
+])
+function handlePaletteSelect(key: string) {
+  themeStore.setPalette(key === 'paper' ? 'paper' : 'qinglan')
+}
+function isWideTail(index: number) {
+  const count = pagedMemos.value.length
+  return count > 1 && count % 4 === 2 && index === count - 1
+}
 const activeMenuKey = ref<string>('all')
 const isMobile = ref(window.innerWidth < 900)
 const sidebarOpen = ref(!isMobile.value)
@@ -375,13 +362,6 @@ const showRenameFolderModal = ref(false)
 const folderRenaming = ref(false)
 const renameFolderForm = ref({ id: 0, name: '' })
 
-const showChangePasswordModal = ref(false)
-const changingPassword = ref(false)
-const changePasswordForm = ref({ oldPassword: '', newPassword: '', confirmPassword: '' })
-
-const showSecurityModal = ref(false)
-const securityLoading = ref(false)
-const securityForm = ref<{ questions: string[]; answers: string[] }>({ questions: ['', '', ''], answers: ['', '', ''] })
 
 function checkMobile() {
   const next = window.innerWidth < 900
@@ -696,59 +676,6 @@ function stripHtml(html: string): string {
   return div.textContent || div.innerText || ''
 }
 
-async function submitSecurityQuestion() {
-  const { questions, answers } = securityForm.value
-  if (questions.some((q) => !q || !q.trim()) || answers.some((a) => !a || !a.trim())) {
-    message.warning('请完整填写三个安全问题及答案')
-    return
-  }
-  const qs = questions.map((q) => q.trim())
-  if (new Set(qs).size !== qs.length) {
-    message.warning('三个安全问题不能重复')
-    return
-  }
-
-  securityLoading.value = true
-  try {
-    await setSecurityQuestions(questions, answers)
-    message.success('安全设置已保存')
-    showSecurityModal.value = false
-    securityForm.value = { questions: ['', '', ''], answers: ['', '', ''] }
-  } catch (e: any) {
-    message.error(e.response?.data?.error || '保存失败')
-  } finally {
-    securityLoading.value = false
-  }
-}
-
-
-async function submitChangePassword() {
-  const { oldPassword, newPassword, confirmPassword } = changePasswordForm.value
-  if (!oldPassword) {
-    message.warning('请输入旧密码')
-    return
-  }
-  if (!newPassword) {
-    message.warning('请输入新密码')
-    return
-  }
-  if (newPassword !== confirmPassword) {
-    message.warning('两次输入的密码不一致')
-    return
-  }
-  changingPassword.value = true
-  try {
-    await authStore.changePassword(oldPassword, newPassword)
-    message.success('密码修改成功')
-    showChangePasswordModal.value = false
-    changePasswordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
-  } catch (e: any) {
-    message.error(e.response?.data?.error || '修改失败')
-  } finally {
-    changingPassword.value = false
-  }
-}
-
 const userMenuOptions = computed(() => {
   const opts: any[] = []
   if (authStore.user?.is_admin) {
@@ -763,11 +690,20 @@ const userMenuOptions = computed(() => {
     })
   }
   opts.push({
+    label: '个人中心',
+    key: 'profile',
+    props: {
+      onClick: () => {
+        router.push('/account/profile')
+      },
+    },
+  })
+  opts.push({
     label: '修改密码',
     key: 'changePassword',
     props: {
       onClick: () => {
-        showChangePasswordModal.value = true
+        router.push('/account/password')
       },
     },
   })
@@ -776,7 +712,7 @@ const userMenuOptions = computed(() => {
     key: 'security',
     props: {
       onClick: () => {
-        showSecurityModal.value = true
+        router.push('/account/security')
       },
     },
   })
@@ -822,16 +758,6 @@ onMounted(async () => {
     appVersion.value = res.version || 'v1.1.1'
   } catch {
     // ignore version fetch errors
-  }
-
-  // 检查是否已设置安全问题，未设置则提示
-  try {
-    const res = await checkSecurityQuestion()
-    if (!res.has_security_question) {
-      showSecurityModal.value = true
-    }
-  } catch {
-    // ignore check errors
   }
 })
 </script>

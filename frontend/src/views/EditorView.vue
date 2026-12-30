@@ -18,6 +18,7 @@
 
     <main class="editor-paper">
       <div class="editor-paper-head">
+        <span class="editor-kicker">{{ isEdit ? '笔记 · 编辑' : '笔记 · 新建' }}</span>
         <input
           v-model="title"
           class="editor-title-input"

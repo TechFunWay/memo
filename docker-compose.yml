@@ -1,4 +1,4 @@
-# 备忘录 Docker Compose 配置（固定版本 v1.3.0）
+# 备忘录 Docker Compose 配置（固定版本 v1.4.0）
 # ===========================================================
 # 零基础照做：
 #   1. 在本文件所在目录执行：docker compose pull
@@ -8,14 +8,14 @@
 #   5. 看日志：docker compose logs -f --tail=100
 # 常见问题：
 #   - 端口冲突（Address already in use）：把 ports 里冒号左边的 8905 改成别的端口，例如 "18905:8905"。
-#   - 拉镜像失败：检查网络/代理，或先 docker load -i techfunway-memo-v1.3.0-docker-multiarch.oci.tar 导入离线镜像。
+#   - 拉镜像失败：检查网络/代理，或先 docker load -i techfunway-memo-v1.4.0-docker-multiarch.oci.tar 导入离线镜像。
 #   - 数据都在同级的 data 文件夹：升级时不要删；彻底重装请先 down，再手动删除 data 文件夹（down -v 不会删绑定目录）。
 #   - 如果旧版用了命名卷：旧数据仍在命名卷中，不会自动迁移到 ./data；用 docker volume inspect 找到宿主机路径后复制数据，或继续挂载旧卷。
 # ===========================================================
 services:
   memo:
     # 镜像名称：techfunways/memo 是 Docker Hub 上的镜像仓库名，不要改
-    image: techfunways/memo:v1.3.0
+    image: techfunways/memo:v1.4.0
     # 容器名：便于 docker ps 里辨认；同一台机器上多个实例时改成不同名字
     container_name: memo
     # 重启策略：容器异常退出或宿主机重启后自动拉起；unless-stopped=手动停止后不再自动启动

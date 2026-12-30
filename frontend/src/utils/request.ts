@@ -1,5 +1,7 @@
 import axios from 'axios'
 
+const AUTH_HEADER = 'Authorization'
+
 const api = axios.create({
   baseURL: `${import.meta.env.BASE_URL}api`,
   timeout: 10000,
@@ -11,7 +13,7 @@ api.interceptors.request.use((config) => {
   if (token) {
     // 飞牛网关会把 Authorization 当作它自己的会话令牌并提前拒绝；
     // 网关版改用独立应用头，直连版保持原有 Authorization 协议。
-    const header = import.meta.env.VITE_FNOS_APP === 'true' ? 'X-App-Token' : 'Authorization'
+    const header = import.meta.env.VITE_FNOS_APP === 'true' ? 'X-App-Token' : AUTH_HEADER
     config.headers[header] = token
   }
   return config

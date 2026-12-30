@@ -4,7 +4,10 @@
       <button type="button" class="memo-icon-btn" aria-label="返回备忘录" title="返回备忘录" @click="$router.push('/')">
         <n-icon :component="ArrowBackOutline" />
       </button>
-      <h1>管理员设置</h1>
+      <div class="admin-title">
+        <span class="admin-eyebrow">工作区</span>
+        <h1>管理员设置</h1>
+      </div>
     </header>
 
     <div class="admin-body">
@@ -30,8 +33,12 @@
         </n-tab-pane>
 
         <n-tab-pane name="users" tab="用户管理">
-          <div class="admin-panel mt-4 p-4">
-            <div class="flex justify-end mb-3">
+          <div class="admin-panel admin-user-panel mt-4 p-4">
+            <div class="admin-user-toolbar">
+              <div class="admin-user-summary">
+                <strong>{{ userStore.users.length }}</strong>
+                <span>位用户</span>
+              </div>
               <n-button type="primary" size="small" @click="openCreateUser">
                 <template #icon>
                   <n-icon :component="PersonAddOutline" />
@@ -40,6 +47,7 @@
               </n-button>
             </div>
             <n-data-table
+              class="admin-user-table"
               :columns="userColumns"
               :data="userStore.users"
               :loading="userLoading"
@@ -47,6 +55,34 @@
               :scroll-x="640"
               size="small"
             />
+            <div class="admin-user-cards" aria-label="用户列表">
+              <article v-for="u in userStore.users" :key="u.id" class="admin-user-card">
+                <div class="admin-user-card-head">
+                  <span class="admin-user-avatar" aria-hidden="true">{{ userInitial(u) }}</span>
+                  <div class="admin-user-names">
+                    <strong>{{ u.nickname || u.username }}</strong>
+                    <span>@{{ u.username }}</span>
+                  </div>
+                  <div class="admin-user-badges">
+                    <span class="user-badge" :class="u.is_admin ? 'is-admin' : 'is-user'">{{ u.is_admin ? '管理员' : '普通用户' }}</span>
+                    <span class="user-badge" :class="u.is_active ? 'is-on' : 'is-off'">{{ u.is_active ? '启用' : '禁用' }}</span>
+                  </div>
+                </div>
+                <p class="admin-user-email">
+                  <span>邮箱</span>
+                  <em>{{ u.email || '未填写' }}</em>
+                </p>
+                <div class="admin-user-card-actions">
+                  <n-button size="small" secondary @click="openEditUser(u)">编辑</n-button>
+                  <n-button size="small" secondary type="primary" @click="openResetPwd(u)">重置密码</n-button>
+                  <n-button size="small" secondary :type="u.is_active ? 'error' : 'success'" :disabled="u.is_admin" @click="handleToggleUser(u)">
+                    {{ u.is_active ? '禁用' : '启用' }}
+                  </n-button>
+                  <n-button size="small" secondary type="error" :disabled="u.is_admin || u.id === authStore.user?.id" @click="handleDeleteUser(u)">删除</n-button>
+                </div>
+              </article>
+              <div v-if="!userLoading && userStore.users.length === 0" class="admin-user-empty">还没有用户</div>
+            </div>
           </div>
         </n-tab-pane>
       </n-tabs>
@@ -216,6 +252,11 @@ const userColumns = computed(() => [
     ]),
   },
 ])
+
+function userInitial(row: any) {
+  const name = row.nickname || row.username || '?'
+  return String(name).charAt(0).toUpperCase()
+}
 
 async function loadConfigs() {
   configLoading.value = true

@@ -12,7 +12,7 @@
 
 ## ✨ 特性
 
-- 🎨 **晴岚界面**: Naive UI + Tailwind CSS，全新浅色/深色主题，编辑页与首页更清爽
+- 🎨 **晴岚工作台**: 全幅侧栏、统一顶栏与主推卡片网格，默认晴岚蓝白配色；侧栏可切换暖纸配色，浅色与深色外观都耐看
 - 📱 **响应式设计**: 自动适配手机、平板与 PC，侧栏在小屏自动收进抽屉
 - 🪟 **飞牛双入口**: 局域网直连与统一网关同时可用，直连走应用账号、网关走飞牛身份，数据互通
 - ✍️ **富文本编辑**: 加粗/斜体/下划线/删除线、文字颜色与高亮、有序无序列表、标题、清除格式
@@ -56,17 +56,17 @@
 | Docker 镜像 | `docker pull techfunways/memo:latest`（amd64 / arm64 多平台） |
 | 官网介绍页 | <https://techfunway.wycto.cn/fnapp/memo> |
 
-**文件名怎么读**：`techfunway-memo-v1.3.0-linux-amd64.tar.gz`
+**文件名怎么读**：`techfunway-memo-v1.4.0-linux-amd64.tar.gz`
 
 - 系统取值是 `linux` / `macos` / `windows`（注意 macOS 这里是 `macos`，不是 `darwin`）
-- 文件名带 `v` 版本号（例如 `v1.3.0`）；Docker 标签也写作 `v1.3.0`
+- 文件名带 `v` 版本号（例如 `v1.4.0`）；Docker 标签也写作 `v1.4.0`
 - `amd64` = Intel/AMD 的 64 位；`arm64` = ARM 64 位（Apple 芯片、部分 NAS）
 - **Windows 用 `.zip`，Linux / macOS 用 `.tar.gz`**；Windows 可直接右键解压，老系统可装 7-Zip。
-- `.fpk` 是飞牛安装包（如 `techfunway-memo_v1.3.0_x86.fpk`）；`docker-multiarch.oci.tar` 是离线导入 Docker 镜像用的归档；`docker-compose.v1.3.0.yml` / `docker-compose-latest.yml` 是 Docker Compose 配置。
+- `.fpk` 是飞牛安装包（如 `techfunway-memo_v1.4.0_x86.fpk`）；`docker-multiarch.oci.tar` 是离线导入 Docker 镜像用的归档；`docker-compose.v1.4.0.yml` / `docker-compose-latest.yml` 是 Docker Compose 配置。
 
 ### 2. 方式一：Windows
 
-1. **下载** `techfunway-memo-v1.3.0-windows-amd64.zip`。
+1. **下载** `techfunway-memo-v1.4.0-windows-amd64.zip`。
 2. **解压**：右键压缩包 →「全部解压缩」（或 7-Zip）→ 解压到当前文件夹。**不要在压缩包里直接双击运行。**
    解压后目录里应该有：`memo.exe`、`www\`（前端，**不能少**）、`start.bat`、几个 `README-*.md`、`usage.html`。
 3. **推荐做法：双击 `start.bat`**。它会切到当前目录并启动服务，数据存到同目录 `data`，前端用同目录 `www`。想加自己的参数，可在命令行运行 `start.bat -port 18905`。
@@ -95,8 +95,8 @@
 2. **解压并赋权**：
 
    ```bash
-   tar -xzf techfunway-memo-v1.3.0-linux-amd64.tar.gz
-   cd techfunway-memo-v1.3.0-linux-amd64
+   tar -xzf techfunway-memo-v1.4.0-linux-amd64.tar.gz
+   cd techfunway-memo-v1.4.0-linux-amd64
    chmod +x memo      # 不写这步会报 Permission denied
    ```
 
@@ -107,7 +107,7 @@
    [Unit]
    Description=Memo 备忘录
    After=network.target
-
+   
    [Service]
    Type=simple
    WorkingDirectory=/opt/memo
@@ -115,7 +115,7 @@
    Restart=always
    RestartSec=5
    User=memo
-
+   
    [Install]
    WantedBy=multi-user.target
    ```
@@ -135,7 +135,7 @@
    ```yaml
    services:
      memo:
-       image: techfunways/memo:v1.3.0   # 想固定版本写 v1.3.0，自动跟随最新版写 latest
+       image: techfunways/memo:v1.4.0   # 想固定版本写 v1.4.0，自动跟随最新版写 latest
        container_name: memo
        restart: unless-stopped
        ports:
@@ -144,7 +144,7 @@
          - ./data:/app/data            # 数据目录，映射到当前目录下的 data/
    ```
 
-   > 发行版附件里的 `docker-compose.v1.3.0.yml`（固定版本）和 `docker-compose-latest.yml`（自动更新）已写好完整中文注释，可直接下载使用；把文件放到空目录后执行 `docker compose -f 文件名 up -d` 即可。
+   > 发行版附件里的 `docker-compose.v1.4.0.yml`（固定版本）和 `docker-compose-latest.yml`（自动更新）已写好完整中文注释，可直接下载使用；把文件放到空目录后执行 `docker compose -f 文件名 up -d` 即可。
 
    > 镜像内部已经写死了 `-web-dir /app/www`，所以 Docker 方式**不用你再管前端目录**。
 
@@ -171,7 +171,7 @@
 ### 6. 方式五：飞牛 fnOS（应用中心安装包）
 
 1. **看 CPU 架构**：飞牛「系统设置 → 关于」里看处理器。Intel / AMD 选 `x86`，ARM 选 `arm64`。
-2. **下载** `techfunway-memo_v1.3.0_x86.fpk` 或 `techfunway-memo_v1.3.0_arm64.fpk`（版本号按实际版本替换）。
+2. **下载** `techfunway-memo_v1.4.0_x86.fpk` 或 `techfunway-memo_v1.4.0_arm64.fpk`（版本号按实际版本替换）。
    文件名里的 `x86` 对应 Intel/AMD 机器，`arm64` 对应 ARM 机器。
 3. **安装**：飞牛桌面 → 应用中心 → 右上角「手动安装」→ 选择下载的 `.fpk` → 等待完成。
 4. **打开**：装好后桌面出现「备忘录」图标，点开即用。走飞牛统一网关，**不用记端口、不用自己输地址**，前端目录也由安装包自动配好。
@@ -389,4 +389,4 @@ Copyright © 2026 techfunway
   <img src="docs/donate-wechat.png" alt="微信收款码" width="240" />
 </p>
 
-应用内的赞赏入口（首页横幅、右下角支持按钮与启动弹窗）随时可用；点击「已支持」后会永久记住，升级版本也不会再自动弹出；暂不支持或关闭只影响当前版本。支持完全自愿，不支付不影响任何功能。
+应用内的赞赏入口统一放在首页侧栏左下角的「支持作者」按钮（手机端在抽屉菜单左下角），不再显示横幅或悬浮按钮；点击「已支持」后会永久记住，升级版本也不会再自动弹出；暂不支持或关闭只影响当前版本。支持完全自愿，不支付不影响任何功能。

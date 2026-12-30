@@ -291,6 +291,18 @@ func (s *AuthService) UpdateUser(userID, targetUserID int64, nickname, email, av
 	return err
 }
 
+// UpdateProfile 当前登录用户修改自己的昵称与邮箱
+func (s *AuthService) UpdateProfile(userID int64, nickname, email string) (*models.User, error) {
+	_, err := database.DB.Exec(`
+		UPDATE users SET nickname = ?, email = ?, updated_at = ?
+		WHERE id = ?
+	`, nickname, email, time.Now(), userID)
+	if err != nil {
+		return nil, err
+	}
+	return s.GetCurrentUser(userID)
+}
+
 // DeleteUser 删除用户
 func (s *AuthService) DeleteUser(currentUserID, targetUserID int64) error {
 	// 不能删除自己

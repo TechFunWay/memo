@@ -231,6 +231,7 @@ func NewRouter(fnOSConfig fnos.Config, webDir string, db *sql.DB) *gin.Engine {
 	authorized.POST("/donate/support", handlers.DonateSupport)
 	authorized.GET("/auth/me", handlers.GetCurrentUser)
 	authorized.PUT("/auth/password", handlers.ChangePassword)
+	authorized.PUT("/auth/profile", handlers.UpdateProfile)
 	authorized.PUT("/auth/security-question", handlers.SetSecurityQuestion)
 	authorized.GET("/auth/security-question/check", handlers.CheckSecurityQuestion)
 	memos := authorized.Group("/memos")

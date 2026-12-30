@@ -1,5 +1,5 @@
 <template>
-  <!-- 支持作者主弹窗：严格对齐父仓库 2026-12 的一屏展示与统一文案规范 -->
+  <!-- 支持作者主弹窗：一屏展示与统一文案规范 -->
   <n-modal
     :show="support.show"
     preset="card"
@@ -26,7 +26,7 @@
           class="support-qr"
         />
       </button>
-      <span class="support-qr-caption">微信扫码赞赏 · 点按放大</span>
+      <span class="support-qr-caption">微信扫码赞赏</span>
 
       <p class="support-count-note">已支付可点「已支持」发送一次匿名计数（与支付记录无关）</p>
       <div class="support-actions">
@@ -50,7 +50,7 @@
   >
     <div class="support-amount-panel">
       <h4>填写赞赏金额</h4>
-      <p class="support-amount-hint">仅用于统计，不做支付核验</p>
+      <p class="support-amount-hint">金额仅用于自愿统计，不做支付核验。</p>
       <div class="support-amount-presets">
         <button
           v-for="p in presets"
@@ -77,7 +77,7 @@
       </div>
       <p v-if="amount === 0" class="support-amount-zero">未填写将以 0 元上报</p>
       <div class="support-amount-actions">
-        <button type="button" class="support-btn support-btn-quiet" :disabled="support.sending" @click="closeAmount">返回</button>
+        <button type="button" class="support-btn support-btn-quiet" :disabled="support.sending" @click="closeAmount">取消</button>
         <button type="button" class="support-btn support-btn-primary" :disabled="support.sending" @click="confirmAmount">
           {{ support.sending ? '发送中…' : '确定' }}
         </button>
@@ -104,6 +104,7 @@ import { ref, watch } from 'vue'
 import { NModal, NInputNumber } from 'naive-ui'
 import { CloseOutline, HeartOutline } from '@vicons/ionicons5'
 import { useSupportStore } from '@/stores/support'
+import { showSupportThanks } from '@/utils/support-thanks'
 import donateQr from '@/assets/donate-wechat.png'
 
 const support = useSupportStore()
@@ -162,6 +163,8 @@ function closeAmount() {
 
 function confirmAmount() {
   if (support.sending) return
-  void support.confirmSupported(amount.value || 0)
+  const paidAmount = amount.value || 0
+  showSupportThanks(paidAmount)
+  void support.confirmSupported(paidAmount)
 }
 </script>

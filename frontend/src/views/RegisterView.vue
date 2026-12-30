@@ -60,28 +60,6 @@
               <label for="memo-register-password">密码</label>
               <n-input id="memo-register-password" v-model:value="form.password" type="password" placeholder="密码（至少 6 位）" size="large" show-password-on="click" />
             </div>
-            <template v-if="!isFnOSBinding || fnosMode === 'register'">
-              <div class="auth-field">
-                <label for="memo-register-confirm">确认密码</label>
-                <n-input id="memo-register-confirm" v-model:value="form.confirmPassword" type="password" placeholder="请再次输入密码" size="large" show-password-on="click" />
-              </div>
-              <div class="auth-field-row">
-                <div class="auth-field">
-                  <label for="memo-register-nickname">昵称</label>
-                  <n-input id="memo-register-nickname" v-model:value="form.nickname" placeholder="可选，默认与用户名相同" size="large" clearable />
-                </div>
-                <div class="auth-field">
-                  <label for="memo-register-email">邮箱</label>
-                  <n-input id="memo-register-email" v-model:value="form.email" placeholder="可选" size="large" clearable />
-                </div>
-              </div>
-            </template>
-
-            <template v-if="!isFnOSBinding">
-              <div class="auth-divider"><span>安全问题（可选，用于找回密码）</span></div>
-              <p class="modal-form-hint" style="margin-top:-6px">全部留空即可跳过；如需设置，请完整填写三个不同的问题与答案。</p>
-              <SecurityQuestionsForm v-model:questions="form.securityQuestions" v-model:answers="form.securityAnswers" />
-            </template>
 
             <button type="submit" class="auth-submit" :disabled="!canSubmit || configLoading || loading">
               <span>{{ loading ? '正在提交…' : submitLabel }}</span>
@@ -107,7 +85,6 @@ import { NInput, NButton, NCheckbox, NDivider, NAlert, useMessage } from 'naive-
 import { register, checkHasUsers, bindFnOSAccount } from '@/api/auth'
 import { getPublicConfig } from '@/api/config'
 import { useAuthStore } from '@/stores/auth'
-import SecurityQuestionsForm from '@/components/SecurityQuestionsForm.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -140,43 +117,19 @@ const submitLabel = computed(() => {
 const form = reactive({
   username: '',
   password: '',
-  confirmPassword: '',
-  nickname: '',
-  email: '',
-  securityQuestions: ['', '', ''] as string[],
-  securityAnswers: ['', '', ''] as string[],
 })
-
-// 校验三个安全问题是否完整（全部填写且问题不重复）
-function validateSecurity(questions: string[], answers: string[]): { complete: boolean; touched: boolean; error?: string } {
-  const touched = questions.some((q) => q) || answers.some((a) => a)
-  const allFilled = questions.every((q) => q && q.trim()) && answers.every((a) => a && a.trim())
-  if (!allFilled) {
-    return { complete: false, touched, error: touched ? '请完整填写三个安全问题及答案，或全部留空' : undefined }
-  }
-  const qs = questions.map((q) => q.trim())
-  if (new Set(qs).size !== qs.length) {
-    return { complete: false, touched, error: '三个安全问题不能重复' }
-  }
-  return { complete: true, touched }
-}
 
 const handleRegister = async () => {
   if (!canSubmit.value) return
-  if (!form.username) { message.warning('请输入用户名'); return }
+  const username = form.username.trim()
+  if (!username) { message.warning('请输入用户名'); return }
   if (!form.password) { message.warning('请输入密码'); return }
   if (form.password.length < 6) { message.warning('密码至少6位'); return }
-  if ((!isFnOSBinding.value || fnosMode.value === 'register') && form.password !== form.confirmPassword) { message.warning('两次输入的密码不一致'); return }
-
-  const sec = isFnOSBinding.value ? { complete: false, touched: false } : validateSecurity(form.securityQuestions, form.securityAnswers)
-  if (sec.touched && !sec.complete) { message.warning(sec.error!); return }
-
-  const nickname = form.nickname.trim() || form.username.trim()
 
   loading.value = true
   try {
     if (isFnOSBinding.value) {
-      const res = await bindFnOSAccount(fnosMode.value, form.username, form.password)
+      const res = await bindFnOSAccount(fnosMode.value, username, form.password)
       authStore.token = res.token
       authStore.user = res.user
       authStore.isAuthenticated = true
@@ -185,28 +138,13 @@ const handleRegister = async () => {
       router.push('/')
       return
     }
-    const res = await register(
-      form.username,
-      form.password,
-      nickname,
-      form.email,
-      sec.complete ? form.securityQuestions : [],
-      sec.complete ? form.securityAnswers : [],
-    )
-
-    if (isFirstUse.value) {
-      // 首个用户即管理员：直接登录并进入首页（未设置安全问题时由首页弹窗提示）
-      authStore.token = res.token
-      authStore.user = res.user
-      authStore.isAuthenticated = true
-      localStorage.setItem('token', res.token)
-      message.success('管理员创建成功')
-      router.push('/')
-    } else {
-      // 普通注册：去登录页（登录后到首页会提示设置安全问题）
-      message.success('注册成功，请登录')
-      router.push('/login')
-    }
+    const res = await register(username, form.password)
+    authStore.token = res.token
+    authStore.user = res.user
+    authStore.isAuthenticated = true
+    localStorage.setItem('token', res.token)
+    message.success(isFirstUse.value ? '管理员创建成功' : '注册成功')
+    router.push('/')
   } catch (error: any) {
     message.error(error.response?.data?.error || '注册失败')
   } finally {
